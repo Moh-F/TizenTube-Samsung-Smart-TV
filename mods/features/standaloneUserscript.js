@@ -51,8 +51,10 @@ export default function () {
                         credentials: input.credentials,
                     };
 
-                    if (input.body && !input.bodyUsed) {
-                        const requestClone = input.clone();
+                    // Older engines (e.g. Tizen 3, Chromium 47) don't expose Request.body,
+                    // so checking it drops the POST body and YouTube answers 400
+                    // "Precondition check failed". Read the body from a clone instead.
+                    if (!input.bodyUsed && typeof input.clone === 'function') {
                         return input.clone().arrayBuffer().then(function (buffer) {
                             modifiedOptions.body = buffer;
 
