@@ -42,6 +42,23 @@ app.get('/tizentube/debugger', (req, res) => {
     }, 50);
 });
 
+// The userscript published on npm may still point its proxy rewrites at the old
+// service port (8099). Serve it through the service and rewrite the port so
+// requests reach this proxy instead of failing with ERR_CONNECTION_REFUSED.
+app.get('/tizentube/userScript.js', (req, res) => {
+    fetch('https://cdn.jsdelivr.net/npm/@foxreis/tizentube/dist/userScript.js')
+        .then(r => r.text())
+        .then(code => {
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.send(code.replace(/localhost:8099/g, `localhost:${PORT}`));
+        })
+        .catch(e => {
+            console.error(`Failed to fetch userscript: ${e}`);
+            res.status(502).send('// Failed to fetch TizenTube userscript');
+        });
+});
+
 app.all('*', (req, res) => {
     const isCorsBypass = req.path.indexOf('/cors-bypass/') === 0;
 
@@ -140,7 +157,7 @@ app.all('*', (req, res) => {
                 return response.text().then((text) => {
                     if (req.url.indexOf('/tv') === 0 && req.url.indexOf('/tv_config') === -1) {
                         // Insert the userscript for TizenTube
-                        text += `<script src="https://cdn.jsdelivr.net/npm/@foxreis/tizentube/dist/userScript.js?ver=${Date.now()}"></script>`;
+                        text += `<script src="http://localhost:${PORT}/tizentube/userScript.js?ver=${Date.now()}"></script>`;
                     }
 
                     const proxyPrefix = `http://localhost:${PORT}/cors-bypass/`;
