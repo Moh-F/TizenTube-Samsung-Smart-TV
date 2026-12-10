@@ -12,6 +12,53 @@ const URL = require('url');
 const path = require('path');
 const injector = require('./utils/injector.js');
 
+// The token the page last used for its own API calls. YouTube's history reports are sent as image and
+// beacon requests, which cannot carry an Authorization header, so they get this one (see the handler).
+let lastAuthorization = null;
+
+// YouTube's player sends its history reports (/api/stats/playback, /watchtime and /qoe) to
+// //www.youtube.com. From a page served by this proxy that is a plain http request straight to YouTube,
+// without the account, so nothing is recorded. This sends them through the proxy instead.
+const historyReportsScript = String.raw`<script>(function () {
+  function route(u) {
+    try {
+      var s = String(u);
+      if (s.indexOf('/api/stats/') === -1) return u;
+      var a = document.createElement('a');
+      a.href = s;
+      if (a.host !== location.host && /(^|\.)youtube\.com$/.test(a.hostname)) {
+        return location.origin + a.pathname + a.search;
+      }
+    } catch (e) {}
+    return u;
+  }
+  var open = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (method, url) {
+    arguments[1] = route(url);
+    return open.apply(this, arguments);
+  };
+  if (window.fetch) {
+    var fetchOriginal = window.fetch;
+    window.fetch = function (input, init) {
+      return fetchOriginal.call(this, typeof input === 'string' ? route(input) : input, init);
+    };
+  }
+  if (navigator.sendBeacon) {
+    var beacon = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = function (url, data) { return beacon(route(url), data); };
+  }
+  try {
+    var src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    if (src && src.set) {
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true,
+        get: src.get,
+        set: function (value) { src.set.call(this, route(value)); }
+      });
+    }
+  } catch (e) {}
+})();</script>`;
+
 app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, PATCH, DELETE');
@@ -97,6 +144,23 @@ app.all('*', (req, res) => {
 
     headers['accept-encoding'] = 'gzip, deflate';
 
+    // History reports cannot carry an Authorization header themselves, so give them the token
+    // the page used for its own API calls.
+    if (req.path.indexOf('/youtubei/') === 0 && headers['authorization']) {
+        lastAuthorization = headers['authorization'];
+    }
+    // The player response's playbackTracking URLs point at s.youtube.com, which the rewrite rules below
+    // send through /cors-bypass/, so match on the target URL rather than on the request path.
+    let isHistoryReport = false;
+    try {
+        const target = URL.parse(targetUrl);
+        isHistoryReport = /(^|\.)youtube\.com$/.test(target.hostname || '')
+            && (target.pathname || '').indexOf('/api/stats/') === 0;
+    } catch (e) {}
+    if (isHistoryReport && !headers['authorization'] && lastAuthorization) {
+        headers['authorization'] = lastAuthorization;
+    }
+
     const hasBody = ['POST', 'PUT', 'PATCH'].indexOf(req.method) !== -1;
     const fetchOptions = {
         method: req.method,
@@ -158,6 +222,7 @@ app.all('*', (req, res) => {
                     if (req.url.indexOf('/tv') === 0 && req.url.indexOf('/tv_config') === -1) {
                         // Insert the userscript for TizenTube
                         text += `<script src="http://localhost:${PORT}/tizentube/userScript.js?ver=${Date.now()}"></script>`;
+                        text += historyReportsScript;
                     }
 
                     const proxyPrefix = `http://localhost:${PORT}/cors-bypass/`;
@@ -179,8 +244,8 @@ app.all('*', (req, res) => {
                     text = text.replace(/"\/\/clients1\.google\.com/g, `"${proxyPrefix}https://clients1.google.com`);
 
                     text = text.replace('Set(["www.youtube.com","accounts.google.com"]);', 'Set(["www.youtube.com", "accounts.google.com", "localhost"]);');
-                    text = text.replace(/:document\.location\.toString\(\)/g, ':document.location.toString().replace("http://localhost:${PORT}", "https://www.youtube.com")');
-                    text = text.replace(/euri:[^,]+,/g, 'euri:document.location.toString().replace("http://localhost:${PORT}", "https://www.youtube.com"),')
+                    text = text.replace(/:document\.location\.toString\(\)/g, `:document.location.toString().replace("http://localhost:${PORT}", "https://www.youtube.com")`);
+                    text = text.replace(/euri:[^,]+,/g, `euri:document.location.toString().replace("http://localhost:${PORT}", "https://www.youtube.com"),`)
                     text = text.replace(/https:\/\/s\.youtube\.com/g, `${proxyPrefix}https://s.youtube.com`);
                     text = text.replace(/redirector.googlevideo.com/g, `${proxyPrefix}https://redirector.googlevideo.com`);
                     text = text.replace(/this.scheme="https"/, 'this.scheme="http"');
@@ -189,8 +254,8 @@ app.all('*', (req, res) => {
                     text = text.replace(/"\/\/yt3\.googleusercontent\.com/g, `"${proxyPrefix}https://yt3.googleusercontent.com`);
 
                     // In order to fix history not working
-                    text = text.replace(/=window\.location\.href;/, '=window.location.href.replace("http://localhost:${PORT}", "https://www.youtube.com");')
-                    text = text.replace(/=document\.location\.href/, '=document.location.href.replace("http://localhost:${PORT}", "https://www.youtube.com")')
+                    text = text.replace(/=window\.location\.href;/, `=window.location.href.replace("http://localhost:${PORT}", "https://www.youtube.com");`)
+                    text = text.replace(/=document\.location\.href/, `=document.location.href.replace("http://localhost:${PORT}", "https://www.youtube.com")`)
 
                     res.send(text);
                 });
