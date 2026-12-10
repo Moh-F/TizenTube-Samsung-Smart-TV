@@ -47,14 +47,16 @@ const historyReportsScript = String.raw`<script>(function () {
     var beacon = navigator.sendBeacon.bind(navigator);
     navigator.sendBeacon = function (url, data) { return beacon(route(url), data); };
   }
-  var src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-  if (src && src.set) {
-    Object.defineProperty(HTMLImageElement.prototype, 'src', {
-      configurable: true,
-      get: src.get,
-      set: function (value) { src.set.call(this, route(value)); }
-    });
-  }
+  try {
+    var src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    if (src && src.set) {
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {
+        configurable: true,
+        get: src.get,
+        set: function (value) { src.set.call(this, route(value)); }
+      });
+    }
+  } catch (e) {}
 })();</script>`;
 
 app.use((req, res, next) => {
@@ -147,7 +149,15 @@ app.all('*', (req, res) => {
     if (req.path.indexOf('/youtubei/') === 0 && headers['authorization']) {
         lastAuthorization = headers['authorization'];
     }
-    if (req.path.indexOf('/api/stats/') === 0 && !headers['authorization'] && lastAuthorization) {
+    // The player response's playbackTracking URLs point at s.youtube.com, which the rewrite rules below
+    // send through /cors-bypass/, so match on the target URL rather than on the request path.
+    let isHistoryReport = false;
+    try {
+        const target = URL.parse(targetUrl);
+        isHistoryReport = /(^|\.)youtube\.com$/.test(target.hostname || '')
+            && (target.pathname || '').indexOf('/api/stats/') === 0;
+    } catch (e) {}
+    if (isHistoryReport && !headers['authorization'] && lastAuthorization) {
         headers['authorization'] = lastAuthorization;
     }
 
