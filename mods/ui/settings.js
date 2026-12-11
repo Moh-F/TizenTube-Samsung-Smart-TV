@@ -437,6 +437,28 @@ export default function modernUI(update, parameters) {
                         }
                     })
                 },
+                {
+                    name: t('settings.options.videoPlayer.options.autoRetry'),
+                    icon: 'PLAY_CIRCLE',
+                    value: 'enableAutoRetryOnError'
+                },
+                {
+                    name: t('sleepTimer.title'),
+                    icon: 'TIMER',
+                    value: null,
+                    menuId: 'tt-sleep-timer',
+                    menuHeader: {
+                        title: t('sleepTimer.title'),
+                        subtitle: t('sleepTimer.subtitle')
+                    },
+                    options: [0, 15, 30, 45, 60, 90, 120].map((minutes) => {
+                        return {
+                            name: minutes === 0 ? t('sleepTimer.off') : t(minutes === 1 ? 'settings.options.time.minute' : 'settings.options.time.minutes', { count: minutes }),
+                            key: 'sleepTimerMinutes',
+                            value: minutes
+                        }
+                    })
+                },
                 window.h5vcc && window.h5vcc.tizentube && window.h5vcc.tizentube.SetFrameRate ? {
                     name: t('settings.options.videoPlayer.options.afr'),
                     icon: 'SLOW_MOTION_VIDEO',

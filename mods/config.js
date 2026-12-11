@@ -71,15 +71,62 @@ const defaultConfig = {
   disableEnlargingThumbnails: false,
   enableShrinkingThumbnails: false,
   hideRelatedVideosPlayer: false,
+  enableAutoRetryOnError: true,
+  sleepTimerMinutes: 0,
+  enableSettingsBackup: true,
 };
 
 let localConfig;
 
+// In proxy mode (page served by the TizenTube service) the settings are also backed up to the
+// service, because localStorage belongs to one origin and is lost when the app opens on another one.
+const canBackup = window.location.hostname === 'localhost';
+const BACKUP_URL = 'http://' + window.location.host + '/tizentube/config';
+
+function readBackup() {
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', BACKUP_URL, false);
+    xhr.send();
+    if (xhr.status === 200) return JSON.parse(xhr.responseText);
+  } catch (err) {
+    console.warn('Config backup read failed:', err);
+  }
+  return null;
+}
+
+let backupTimeout = null;
+function scheduleBackup() {
+  if (!canBackup || localConfig.enableSettingsBackup === false) return;
+  clearTimeout(backupTimeout);
+  backupTimeout = setTimeout(() => {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', BACKUP_URL, true);
+      xhr.setRequestHeader('Content-Type', 'text/plain');
+      xhr.send(JSON.stringify(localConfig));
+    } catch (err) {
+      console.warn('Config backup failed:', err);
+    }
+  }, 2000);
+}
+
 try {
   localConfig = JSON.parse(window.localStorage[CONFIG_KEY]);
+  if (!localConfig || typeof localConfig !== 'object') throw new Error('Empty config');
+  scheduleBackup();
 } catch (err) {
   console.warn('Config read failed:', err);
-  localConfig = defaultConfig;
+  const backup = canBackup ? readBackup() : null;
+  if (backup && typeof backup === 'object') {
+    console.info('Restored TizenTube settings from the service backup.');
+    localConfig = backup;
+    try {
+      window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
+    } catch (_) {}
+  } else {
+    localConfig = defaultConfig;
+  }
 }
 
 export function configRead(key) {
@@ -95,6 +142,7 @@ export function configWrite(key, value) {
   console.info('Setting key', key, 'to', value);
   localConfig[key] = value;
   window.localStorage[CONFIG_KEY] = JSON.stringify(localConfig);
+  scheduleBackup();
   configChangeEmitter.dispatchEvent(new CustomEvent('configChange', { detail: { key, value } }));
 }
 

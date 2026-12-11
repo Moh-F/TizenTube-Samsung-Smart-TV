@@ -7,9 +7,9 @@
             "socialMedia": {
                 "title": "روابط وسائل التواصل الاجتماعي",
                 "qrCodeScanMessage": "يمكنك زيارة صفحة {{name}} عبر مسح رمز QR أدناه.",
-                "announcements": "Announcements",
-                "group": "Group",
-                "website": "Website",
+                "announcements": "الإعلانات",
+                "group": "المجموعة",
+                "website": "الموقع الإلكتروني",
                 "githubSponsors": "GitHub Sponsors"
             },
             "adBlock": "حجب الإعلانات",
@@ -69,7 +69,7 @@
                 "options": {
                     "showLocalSubtitle": "عرض الترجمات المحلية",
                     "showHiddenSubtitles": "عرض الترجمات المخفية",
-                    "persistCaptionStyle": "Remember Caption Style"
+                    "persistCaptionStyle": "تذكّر نمط الترجمة"
                 }
             },
             "videoPlayer": {
@@ -77,7 +77,7 @@
                 "subtitle": "تخصيص ميزات مشغل الفيديو",
                 "options": {
                     "patching": {
-                        "title": "Patch Video Player UI",
+                        "title": "تعديل واجهة مشغّل الفيديو",
                         "options": {
                             "enableVPUIPatching": "تمكين تعديل واجهة مشغل الفيديو",
                             "previousNextBtns": "تمكين أزرار السابق والتالي",
@@ -85,7 +85,7 @@
                             "showSpeedCtrlBtn": "عرض زر التحكم بالسرعة",
                             "addMPBtn": "عرض زر مشغل الفيديو المصغر",
                             "swapMPWithPIP": "استبدال زر المشغل المصغر بزر صورة داخل صورة",
-                            "showAIAskBtn": "Show Ask Button"
+                            "showAIAskBtn": "إظهار زر \"اسأل\""
                         }
                     },
                     "preferredVideoQuality": {
@@ -105,9 +105,10 @@
                         "title": "مدة الإيقاف لمعدل الإطارات التلقائي",
                         "subtitle": "تحديد مدة التوقف (بالثواني) عند ضبط معدل الإطارات"
                     },
-                    "codecAny": "Any",
-                    "qualityAuto": "Auto",
-                    "hideRelatedVideosPlayer": "Hide Related Videos"
+                    "codecAny": "أي ترميز",
+                    "qualityAuto": "تلقائي",
+                    "hideRelatedVideosPlayer": "إخفاء الفيديوهات ذات الصلة",
+                    "autoRetry": "إعادة تشغيل الفيديو مرة واحدة عند الخطأ"
                 }
             },
             "uiSettings": {
@@ -156,40 +157,40 @@
                             "enableClock": "تمكين الساعة",
                             "isClock12HourFormat": "استخدام نظام 12 ساعة",
                             "clockShowSeconds": "عرض الثواني على الساعة",
-                            "clockHideWhenVideoPlaying": "Hide Clock While Video is Playing"
+                            "clockHideWhenVideoPlaying": "إخفاء الساعة أثناء تشغيل الفيديو"
                         }
                     },
                     "categories": {
-                        "search": "Search",
-                        "home": "Home",
-                        "sports": "Sports",
-                        "news": "News",
-                        "music": "Music",
-                        "podcasts": "Podcasts",
-                        "moviesAndTv": "Movies & TV",
-                        "live": "Live",
-                        "gaming": "Gaming",
-                        "subscriptions": "Subscriptions",
-                        "library": "Library",
-                        "more": "More",
+                        "search": "البحث",
+                        "home": "الرئيسية",
+                        "sports": "الرياضة",
+                        "news": "الأخبار",
+                        "music": "الموسيقى",
+                        "podcasts": "البودكاست",
+                        "moviesAndTv": "الأفلام والتلفزيون",
+                        "live": "البث المباشر",
+                        "gaming": "الألعاب",
+                        "subscriptions": "الاشتراكات",
+                        "library": "المكتبة",
+                        "more": "المزيد",
                         "shorts": "Shorts",
-                        "searchResults": "Search Results"
+                        "searchResults": "نتائج البحث"
                     },
-                    "disableEnlargingThumbnails": "Disable Enlarged Thumbnails",
-                    "enableShrinkingThumbnails": "Enable Shrinked Thumbnails",
+                    "disableEnlargingThumbnails": "تعطيل تكبير الصور المصغّرة",
+                    "enableShrinkingThumbnails": "تفعيل تصغير الصور المصغّرة",
                     "sortSidebarContents": {
-                        "title": "Sort Sidebar Contents",
-                        "subtitle": "Reorder sidebar contents to your preference",
+                        "title": "ترتيب محتويات الشريط الجانبي",
+                        "subtitle": "أعد ترتيب عناصر الشريط الجانبي كما تفضّل",
                         "moveUp": {
-                            "title": "Move Up",
-                            "subtitle": "Move this item up in the sidebar"
+                            "title": "نقل للأعلى",
+                            "subtitle": "انقل هذا العنصر للأعلى في الشريط الجانبي"
                         },
                         "moveDown": {
-                            "title": "Move Down",
-                            "subtitle": "Move this item down in the sidebar"
+                            "title": "نقل للأسفل",
+                            "subtitle": "انقل هذا العنصر للأسفل في الشريط الجانبي"
                         },
-                        "addToSidebar": "Add Channel to Sidebar",
-                        "removeFromSidebar": "Remove Channel from Sidebar"
+                        "addToSidebar": "إضافة القناة إلى الشريط الجانبي",
+                        "removeFromSidebar": "إزالة القناة من الشريط الجانبي"
                     }
                 }
             },
@@ -202,36 +203,37 @@
                     "checkForUpdatesOnStartup": "التحقق من التحديثات عند بدء التشغيل"
                 },
                 "updateAvailable": {
-                    "title": "Update Available",
-                    "subtitle": "A new version of TizenTube Cobalt is available: {{latestVersion}}, current: {{currentVersion}}"
+                    "title": "يتوفر تحديث",
+                    "subtitle": "يتوفر إصدار جديد من TizenTube Cobalt: {{latestVersion}}، الحالي: {{currentVersion}}"
                 },
-                "releaseDate": "Release Date: {{date}}",
+                "releaseDate": "تاريخ الإصدار: {{date}}",
                 "updateNow": {
-                    "title": "Update Now",
-                    "subtitle": "Click to download the latest version."
+                    "title": "التحديث الآن",
+                    "subtitle": "اضغط لتنزيل أحدث إصدار."
                 },
                 "remindLater": {
-                    "title": "Remind Me Later",
-                    "subtitle": "Check for updates later."
+                    "title": "ذكّرني لاحقاً",
+                    "subtitle": "التحقق من التحديثات لاحقاً."
                 },
                 "upToDate": {
-                    "title": "TizenTube is up to date",
-                    "subtitle": "You are using the latest version ({{version}}) of TizenTube Cobalt."
+                    "title": "TizenTube محدّث",
+                    "subtitle": "أنت تستخدم أحدث إصدار ({{version}}) من TizenTube Cobalt."
                 },
                 "checkFailed": {
-                    "title": "TizenTube update check failed",
-                    "subtitle": "Could not check for updates."
+                    "title": "فشل التحقق من تحديثات TizenTube",
+                    "subtitle": "تعذّر التحقق من التحديثات."
                 },
                 "downloading": {
-                    "title": "TizenTube Update",
-                    "subtitle": "Downloading update, please wait..."
-                }
+                    "title": "تحديث TizenTube",
+                    "subtitle": "جارٍ تنزيل التحديث، يرجى الانتظار..."
+                },
+                "standaloneUpdate": "يتوفر TizenTube {{latestVersion}} (المثبّت: {{currentVersion}}). ثبّته من الكمبيوتر."
             },
             "time": {
-                "second": "{{count}} second",
-                "seconds": "{{count}} seconds",
-                "minute": "{{count}} minute",
-                "minutes": "{{count}} minutes"
+                "second": "{{count}} ثانية",
+                "seconds": "{{count}} ثوانٍ",
+                "minute": "{{count}} دقيقة",
+                "minutes": "{{count}} دقيقة"
             }
         },
         "ttSettings": {
@@ -277,56 +279,68 @@
     },
     "player": {
         "playbackSpeed": {
-            "title": "Playback Speed",
-            "button": "Speed Controls",
-            "fixStuttering": "Fix stuttering (1.0001x)"
+            "title": "سرعة التشغيل",
+            "button": "التحكم بالسرعة",
+            "fixStuttering": "إصلاح التقطيع (1.0001x)"
         },
-        "miniPlayer": "Mini Player",
-        "pictureInPicture": "Picture in Picture",
-        "previous": "Previous",
-        "next": "Next",
-        "withTizenTube": "with TizenTube",
+        "miniPlayer": "المشغّل المصغّر",
+        "pictureInPicture": "صورة داخل صورة",
+        "previous": "السابق",
+        "next": "التالي",
+        "withTizenTube": "مع TizenTube",
         "share": {
-            "title": "Share",
-            "button": "Share",
-            "qrCodeScanMessage": "Scan the QR code below to share this video."
+            "title": "مشاركة",
+            "button": "مشاركة",
+            "qrCodeScanMessage": "امسح رمز QR أدناه لمشاركة هذا الفيديو."
         },
-        "screenOff": "Turn off screen",
+        "screenOff": "إطفاء الشاشة",
         "chapters": {
-            "title": "Chapters",
-            "enterNudge": "To view chapters, press the up arrow button",
-            "navNudge": "Navigate between chapters",
-            "navNudgeA11y": "Press the left or right arrow button to navigate between chapters"
+            "title": "الفصول",
+            "enterNudge": "لعرض الفصول، اضغط زر السهم للأعلى",
+            "navNudge": "التنقل بين الفصول",
+            "navNudgeA11y": "اضغط زر السهم يميناً أو يساراً للتنقل بين الفصول"
         },
         "queue": {
-            "title": "Queued Videos",
-            "clear": "Clear Queue"
+            "title": "قائمة الانتظار",
+            "clear": "مسح قائمة الانتظار"
         },
         "subtitles": {
-            "otherLanguages": "Other Languages"
+            "otherLanguages": "لغات أخرى"
         }
     },
     "toasts": {
-        "videoAddedToQueue": "Video added to queue.",
-        "videoQueueCleared": "Video queue cleared.",
+        "videoAddedToQueue": "تمت إضافة الفيديو إلى قائمة الانتظار.",
+        "videoQueueCleared": "تم مسح قائمة الانتظار.",
         "sidebarContentsUpdated": {
-            "title": "Sidebar Contents Updated",
-            "subtitle": "The sidebar contents have been updated."
+            "title": "تم تحديث الشريط الجانبي",
+            "subtitle": "تم تحديث محتويات الشريط الجانبي."
         },
-        "feedbackSent": "Feedback sent."
+        "feedbackSent": "تم إرسال الملاحظات."
     },
     "videoMenu": {
-        "notInterested": "Not interested",
-        "dontRecommendChannel": "Don't recommend channel",
-        "play": "Play",
-        "saveToWatchLater": "Save to Watch Later",
-        "removeFromWatchLater": "Remove from Watch Later",
-        "saveToPlaylist": "Save to Playlist",
-        "addToQueue": "Add to Queue",
-        "goToChannel": "Go To Channel",
-        "videoOptions": "Video options"
+        "notInterested": "غير مهتم",
+        "dontRecommendChannel": "عدم اقتراح القناة",
+        "play": "تشغيل",
+        "saveToWatchLater": "حفظ في \"المشاهدة لاحقاً\"",
+        "removeFromWatchLater": "إزالة من \"المشاهدة لاحقاً\"",
+        "saveToPlaylist": "حفظ في قائمة تشغيل",
+        "addToQueue": "إضافة إلى قائمة الانتظار",
+        "goToChannel": "الانتقال إلى القناة",
+        "videoOptions": "خيارات الفيديو"
     },
     "common": {
-        "back": "Back"
+        "back": "رجوع"
+    },
+    "sleepTimer": {
+        "title": "مؤقت النوم",
+        "subtitle": "إيقاف الفيديو مؤقتاً بعد المدة المختارة",
+        "off": "إيقاف",
+        "setSubtitle": "سيتوقف الفيديو بعد {{count}} دقيقة.",
+        "firedTitle": "مؤقت النوم",
+        "firedSubtitle": "تم إيقاف الفيديو مؤقتاً."
+    },
+    "autoRetry": {
+        "title": "خطأ في التشغيل",
+        "subtitle": "جارٍ محاولة تشغيل الفيديو مرة أخرى..."
     }
 }
