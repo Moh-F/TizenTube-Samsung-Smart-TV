@@ -1,19 +1,59 @@
 // TizenTube Cobalt Update Checker
 
 import { buttonItem, showModal, showToast, overlayPanelItemListRenderer, scrollPaneRenderer, overlayMessageRenderer } from '../ui/ytUI.js';
-import { configRead } from '../config.js';
+import { configRead, configWrite } from '../config.js';
 import { t } from 'i18next';
 
 // If TizenTube is not running on Cobalt, do nothing
 // Add a timeout since reloading the home page while the updater pop up is shown causes the pop up to instantly disappear.
 setTimeout(() => {
-    if (window.h5vcc && window.h5vcc.tizentube && configRead('enableUpdater')) {
-        const currentEpoch = Math.floor(Date.now() / 1000);
-        if (configRead('dontCheckUpdateUntil') > currentEpoch) {
-            console.info('Skipping update check until', new Date(configRead('dontCheckUpdateUntil') * 1000).toLocaleString());
-        } else checkForUpdates();
+    if (!configRead('enableUpdater')) return;
+    const currentEpoch = Math.floor(Date.now() / 1000);
+    if (configRead('dontCheckUpdateUntil') > currentEpoch) {
+        console.info('Skipping update check until', new Date(configRead('dontCheckUpdateUntil') * 1000).toLocaleString());
+        return;
     }
+    if (window.h5vcc && window.h5vcc.tizentube) checkForUpdates();
+    else if (window.location.hostname === 'localhost') checkForStandaloneUpdates();
 }, 2500);
+
+// The standalone app for older TVs (TizenTubeOld.wgt) cannot install updates itself, so it only says
+// that a newer release of this repository exists; it is installed from the PC as before.
+const STANDALONE_RELEASES_URL = 'https://api.github.com/repos/Moh-F/tizentube-samsung-smart-tv/releases/latest';
+
+function compareVersions(a, b) {
+    const pa = String(a).replace(/^v/, '').split(/[.-]/).map(n => parseInt(n, 10) || 0);
+    const pb = String(b).replace(/^v/, '').split(/[.-]/).map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
+    }
+    return 0;
+}
+
+function checkForStandaloneUpdates() {
+    fetch('http://' + window.location.host + '/tizentube/status')
+        .then(r => r.json())
+        .then(status => {
+            if (!status.version || status.version.indexOf('__') === 0) return;
+            return fetch(STANDALONE_RELEASES_URL)
+                .then(r => {
+                    if (!r.ok) throw new Error('No release');
+                    return r.json();
+                })
+                .then(release => {
+                    const latestVersion = release.tag_name.replace(/^v/, '');
+                    if (compareVersions(latestVersion, status.version) > 0) {
+                        showToast(
+                            t('settings.options.updater.updateAvailable.title'),
+                            t('settings.options.updater.standaloneUpdate', { latestVersion, currentVersion: status.version })
+                        );
+                        // Remind once a day at most.
+                        configWrite('dontCheckUpdateUntil', Math.floor(Date.now() / 1000) + 86400);
+                    }
+                });
+        })
+        .catch(e => console.info('Standalone update check skipped:', e));
+}
 
 function getLatestRelease() {
     return fetch('https://api.github.com/repos/reisxd/TizenTubeCobalt/releases/latest')

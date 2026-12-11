@@ -5,6 +5,16 @@ if (window.location.hostname === 'localhost') {
 import "./features/userAgentSpoofing.js";
 import "whatwg-fetch";
 import "core-js/proposals/object-getownpropertydescriptors";
+// Tizen 3 (Chromium 47) lacks these; they are only added where the browser has none.
+import "core-js/modules/es.object.values";
+import "core-js/modules/es.object.entries";
+import "core-js/modules/es.object.from-entries";
+import "core-js/modules/es.string.pad-start";
+import "core-js/modules/es.string.pad-end";
+import "core-js/modules/es.array.includes";
+import "core-js/modules/es.array.flat";
+import "core-js/modules/es.array.flat-map";
+import "core-js/modules/web.dom-collections.for-each";
 
 import './translations/index.js'
 import "./domrect-polyfill";
@@ -26,3 +36,5 @@ import "./ui/customUI.js";
 import "./ui/customGuideAction.js";
 import "./features/autoFrameRate.js";
 import "./ui/clock.js";
+import "./features/autoRetry.js";
+import "./features/sleepTimer.js";

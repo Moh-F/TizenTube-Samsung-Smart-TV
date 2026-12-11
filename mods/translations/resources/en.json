@@ -110,7 +110,8 @@
                     },
                     "codecAny": "Any",
                     "qualityAuto": "Auto",
-                    "hideRelatedVideosPlayer": "Hide Related Videos"
+                    "hideRelatedVideosPlayer": "Hide Related Videos",
+                    "autoRetry": "Retry Video Once on Error"
                 }
             },
             "time": {
@@ -234,7 +235,8 @@
                 "downloading": {
                     "title": "TizenTube Update",
                     "subtitle": "Downloading update, please wait..."
-                }
+                },
+                "standaloneUpdate": "TizenTube {{latestVersion}} is available (installed: {{currentVersion}}). Install it from your PC."
             }
         },
         "ttSettings": {
@@ -328,5 +330,17 @@
             "title": "Sidebar Contents Updated",
             "subtitle": "The sidebar contents have been updated."
         }
+    },
+    "sleepTimer": {
+        "title": "Sleep Timer",
+        "subtitle": "Pause the video after the chosen time",
+        "off": "Off",
+        "setSubtitle": "The video will pause in {{count}} minutes.",
+        "firedTitle": "Sleep Timer",
+        "firedSubtitle": "The video was paused."
+    },
+    "autoRetry": {
+        "title": "Playback error",
+        "subtitle": "Trying to play the video again..."
     }
 }
