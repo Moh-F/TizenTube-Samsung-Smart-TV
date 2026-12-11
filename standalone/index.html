@@ -64,10 +64,22 @@
 
         const serviceId = pkgId + ".StandaloneService";
 
+        // The DIAL server of the app (casting from a phone) listens on 8095.
+        const dialUrl = 'http%3A%2F%2Flocalhost%3A8095%2Fdial%2Fapps%2FYouTube';
+        let attempts = 0;
+
+        function retryLater() {
+            attempts++;
+            document.getElementById('status').textContent = 'Waiting for the TizenTube service...';
+            // Reloading starts the service again, in case it stopped.
+            if (attempts % 5 === 0) return setTimeout(() => window.location.reload(), 1000);
+            setTimeout(useInjectorOrProxy, 1000);
+        }
+
         function useInjectorOrProxy() {
-            const data = tizen.application.getCurrentApplication().getRequestedAppControl().appControl.data;
             let args;
             try {
+                const data = tizen.application.getCurrentApplication().getRequestedAppControl().appControl.data;
                 const parsedData = JSON.parse(data[0].value[0]);
                 args = parsedData.args;
             } catch (e) {
@@ -79,8 +91,13 @@
                     if (res.canConnectToDaemon && !res.isConnecting) {
                         fetch(`http://localhost:8100/tizentube/debugger${args ? `?${args}` : ''}`);
                         tizen.application.getCurrentApplication().exit();
-                    } else if (!res.canConnectToDaemon) location.href = `http://localhost:8100/tv?additionalDataUrl=http%3A%2F%2Flocalhost%3A8100%2Fdial%2Fapps%2FYouTube${args ? `&${args}` : ''}`
-                }).catch(() => window.location.reload());
+                    } else if (!res.canConnectToDaemon) {
+                        location.href = `http://localhost:8100/tv?additionalDataUrl=${dialUrl}${args ? `&${args}` : ''}`;
+                    } else {
+                        // The injector is still connecting from an earlier start.
+                        retryLater();
+                    }
+                }).catch(retryLater);
         }
 
         tizen.application.launchAppControl(
@@ -102,6 +119,7 @@
         style="color: #FFFFFF; font-size: 80px; font-family: Roboto,Noto Sans CJK ZH-HK,Noto Sans Thai,Arial,Helvetica,sans-serif; margin: 0;">
         TizenTube
     </h1>
+    <p id="status" style="color: #AAAAAA; font-size: 28px; font-family: Roboto,Arial,sans-serif;"></p>
     <div class="progress-container">
         <div class="progress-bar"></div>
     </div>

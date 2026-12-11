@@ -5,16 +5,39 @@
 const express = require('express');
 const app = express();
 const PORT = 8100;
+const STATUS_PORT = 8102;
+const VERSION = '__TIZENTUBE_VERSION__';
+const CONFIG_BACKUP_PATH = '/home/owner/share/tizentube-config.json';
+const fs = require('fs');
 const fetch = require('node-fetch');
 const cobaltSetup = require('./utils/cobaltSetup.js');
 const startServer = require('./utils/cobaltProxyServer.js');
 const URL = require('url');
 const path = require('path');
 const injector = require('./utils/injector.js');
+const { getUserscript, hasBundled } = require('./utils/userscript.js');
+const {
+    hostMatches,
+    rewriteLocation,
+    rewriteCookie,
+    isTextContentType,
+    shouldInjectUserscript,
+    rewriteBody,
+    createTextCache,
+    isCacheableStatic
+} = require('./utils/proxyUtils.js');
+
+// Rewritten player scripts, kept in memory (about 16 MB at most).
+const textCache = createTextCache(16 * 1024 * 1024);
+
+// Counters shown on /tizentube/status.
+const stats = { startedAt: new Date().toISOString(), requests: 0, failures: 0, cacheHits: 0, lastErrors: [] };
 
 // The token the page last used for its own API calls. YouTube's history reports are sent as image and
 // beacon requests, which cannot carry an Authorization header, so they get this one (see the handler).
 let lastAuthorization = null;
+let lastAuthorizationAt = 0;
+let lastMode = 'unknown';
 
 // YouTube's player sends its history reports (/api/stats/playback, /watchtime and /qoe) to
 // //www.youtube.com. From a page served by this proxy that is a plain http request straight to YouTube,
@@ -71,13 +94,67 @@ app.use((req, res, next) => {
 
 app.get('/tizentube/getState', (req, res) => {
     injector.canConnectToDaemon().then(r => {
+        lastMode = r.canConnectToDaemon ? 'injector' : 'proxy';
         res.json(r);
     });
 });
 
+// Version and health of the service. Also served to the local network on STATUS_PORT, so it can be
+// opened from a PC browser at http://<TV IP>:8102/ when something goes wrong.
+function statusPayload() {
+    return {
+        version: VERSION,
+        mode: lastMode,
+        userscript: hasBundled() ? 'bundled' : 'cdn',
+        startedAt: stats.startedAt,
+        requests: stats.requests,
+        failures: stats.failures,
+        cacheHits: stats.cacheHits,
+        cacheBytes: textCache.size,
+        hasAccountToken: !!lastAuthorization,
+        lastErrors: stats.lastErrors
+    };
+}
+
+app.get('/tizentube/status', (req, res) => {
+    res.json(statusPayload());
+});
+
+// Backup of the TizenTube settings. Settings live in the page's localStorage, which belongs to one
+// origin (localhost:8100 or youtube.com); the userscript copies them here so they survive a change.
+app.get('/tizentube/config', (req, res) => {
+    try {
+        if (!fs.existsSync(CONFIG_BACKUP_PATH)) return res.status(404).json(null);
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.send(fs.readFileSync(CONFIG_BACKUP_PATH, 'utf8'));
+    } catch (e) {
+        res.status(500).json({ error: String(e) });
+    }
+});
+
+app.post('/tizentube/config', express.text({ type: '*/*', limit: '1mb' }), (req, res) => {
+    try {
+        JSON.parse(req.body);
+    } catch (e) {
+        return res.status(400).json({ error: String(e) });
+    }
+    try {
+        fs.writeFileSync(CONFIG_BACKUP_PATH, req.body);
+        res.status(204).end();
+    } catch (e) {
+        res.status(500).json({ error: String(e) });
+    }
+});
+
 app.get('/tizentube/debugger', (req, res) => {
     const args = req.originalUrl.split('?')[1] || '';
+    const startedAt = Date.now();
     const interval = setInterval(() => {
+        // Give up after a minute instead of polling forever.
+        if (Date.now() - startedAt > 60000) {
+            clearInterval(interval);
+            return;
+        }
         tizen.application.getAppsContext((appsContext) => {
             const packageId = tizen.application.getAppInfo().packageId;
             const app = appsContext.find(app => app.appId === `${packageId}.TizenTubeStandalone`);
@@ -87,22 +164,23 @@ app.get('/tizentube/debugger', (req, res) => {
             }
         });
     }, 50);
+    res.status(202).end();
 });
 
-// The userscript published on npm may still point its proxy rewrites at the old
-// service port (8099). Serve it through the service and rewrite the port so
-// requests reach this proxy instead of failing with ERR_CONNECTION_REFUSED.
+// The userscript, built from this repository's mods/ folder and shipped inside the package
+// (see utils/userscript.js). Falls back to the npm copy when the package has none.
 app.get('/tizentube/userScript.js', (req, res) => {
-    fetch('https://cdn.jsdelivr.net/npm/@foxreis/tizentube/dist/userScript.js')
-        .then(r => r.text())
-        .then(code => {
+    getUserscript(PORT)
+        .then(result => {
             res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
             res.setHeader('Cache-Control', 'no-store');
-            res.send(code.replace(/localhost:8099/g, `localhost:${PORT}`));
+            res.setHeader('X-TizenTube-Userscript', result.source);
+            res.send(result.code);
         })
         .catch(e => {
-            console.error(`Failed to fetch userscript: ${e}`);
-            res.status(502).send('// Failed to fetch TizenTube userscript');
+            console.error(`Failed to load userscript: ${e}`);
+            stats.lastErrors.unshift({ time: new Date().toISOString(), url: 'userScript.js', error: String(e) });
+            res.status(502).send('// Failed to load TizenTube userscript');
         });
 });
 
@@ -115,6 +193,18 @@ app.all('*', (req, res) => {
         targetUrl = rawTarget.indexOf('http') === 0 ? rawTarget : `https://${rawTarget}`;
     } else {
         targetUrl = `https://www.youtube.com${req.url}`;
+    }
+
+    // Player scripts are versioned by URL, so a rewritten copy can be answered from memory.
+    if (req.method === 'GET') {
+        const cached = textCache.get(targetUrl);
+        if (cached) {
+            stats.cacheHits++;
+            res.setHeader('Content-Type', cached.contentType);
+            res.setHeader('Access-Control-Allow-Origin', '*');
+            res.setHeader('Cache-Control', 'public, max-age=31536000');
+            return res.send(cached.text);
+        }
     }
 
     const headers = {};
@@ -130,11 +220,12 @@ app.all('*', (req, res) => {
         }
     }
 
+    let target = null;
     try {
-        const parsedUrl = URL.parse(targetUrl);
-        headers['host'] = parsedUrl.host;
+        target = URL.parse(targetUrl);
+        headers['host'] = target.host;
     } catch (e) {
-        headers['host'] = isCorsBypass ? 'www.youtube.com' : 'www.youtube.com';
+        headers['host'] = 'www.youtube.com';
     }
 
     headers['origin'] = 'https://www.youtube.com';
@@ -148,16 +239,15 @@ app.all('*', (req, res) => {
     // the page used for its own API calls.
     if (req.path.indexOf('/youtubei/') === 0 && headers['authorization']) {
         lastAuthorization = headers['authorization'];
+        lastAuthorizationAt = Date.now();
     }
-    // The player response's playbackTracking URLs point at s.youtube.com, which the rewrite rules below
+    // The player response's playbackTracking URLs point at s.youtube.com, which the rewrite rules
     // send through /cors-bypass/, so match on the target URL rather than on the request path.
-    let isHistoryReport = false;
-    try {
-        const target = URL.parse(targetUrl);
-        isHistoryReport = /(^|\.)youtube\.com$/.test(target.hostname || '')
-            && (target.pathname || '').indexOf('/api/stats/') === 0;
-    } catch (e) {}
-    if (isHistoryReport && !headers['authorization'] && lastAuthorization) {
+    const isHistoryReport = !!target && hostMatches(target.hostname, 'youtube.com')
+        && (target.pathname || '').indexOf('/api/stats/') === 0;
+    // Account tokens last an hour; an older one would only be rejected.
+    if (isHistoryReport && !headers['authorization'] && lastAuthorization
+        && Date.now() - lastAuthorizationAt < 60 * 60 * 1000) {
         headers['authorization'] = lastAuthorization;
     }
 
@@ -166,9 +256,12 @@ app.all('*', (req, res) => {
         method: req.method,
         headers: headers,
         body: hasBody ? req : undefined,
-        redirect: 'manual'
+        redirect: 'manual',
+        // Time to wait for YouTube's answer to start. Streaming a video segment is not limited by it.
+        timeout: 30000
     };
 
+    stats.requests++;
     fetch(targetUrl, fetchOptions)
         .then((response) => {
             if (req.method === 'OPTIONS') {
@@ -177,11 +270,18 @@ app.all('*', (req, res) => {
                 res.status(response.status);
             }
 
+            const contentType = response.headers.get('content-type') || '';
+            const isText = isTextContentType(contentType);
+            const isCompressed = !!response.headers.get('content-encoding');
+
             const headerKeys = response.headers.raw();
             for (const key in headerKeys) {
                 if (Object.prototype.hasOwnProperty.call(headerKeys, key)) {
                     const lowerKey = key.toLowerCase();
-                    const skipHeaders = ['content-encoding', 'content-length', 'transfer-encoding', 'content-security-policy', 'alt-svc'];
+                    const skipHeaders = ['content-encoding', 'transfer-encoding', 'content-security-policy', 'alt-svc'];
+                    // The length only changes when the body is decompressed or rewritten. Keeping it on
+                    // video segments lets the player buffer and seek normally.
+                    if (isText || isCompressed) skipHeaders.push('content-length');
                     if (isCorsBypass) skipHeaders.push('access-control-allow-origin');
 
                     if (skipHeaders.indexOf(lowerKey) !== -1) continue;
@@ -190,19 +290,14 @@ app.all('*', (req, res) => {
                     if (lowerKey === 'set-cookie') {
                         const rawCookies = headerKeys[key];
                         if (Array.isArray(rawCookies)) {
-                            const modifiedCookies = rawCookies.map(cookieStr => {
-                                return cookieStr
-                                    .replace(/^__Secure-/i, '__LocalSecure-')
-                                    .replace(/^__Host-/i, '__LocalHost-')
-                                    .replace(/Domain=[^;]+/i, 'Domain=localhost')
-                                    .replace(/;\s*Secure/i, '')
-                                    .replace(/;\s*SameSite=None/i, '')
-                                    .replace(/;\s*;/g, ';')
-                                    .replace(/;\s*$/, '');
-                            });
-                            res.setHeader('Set-Cookie', modifiedCookies);
+                            res.setHeader('Set-Cookie', rawCookies.map(rewriteCookie));
                             continue;
                         }
+                    }
+
+                    if (lowerKey === 'location') {
+                        res.setHeader(key, rewriteLocation(value, PORT));
+                        continue;
                     }
 
                     res.setHeader(key, value);
@@ -211,56 +306,28 @@ app.all('*', (req, res) => {
 
             res.setHeader('Access-Control-Allow-Origin', '*');
 
-            const contentType = response.headers.get('content-type') || '';
-
-            if (contentType.indexOf('text/html') !== -1 ||
-                contentType.indexOf('application/json') !== -1 ||
-                contentType.indexOf('javascript') !== -1 ||
-                contentType.indexOf('text/css') !== -1) {
-
+            if (isText) {
                 return response.text().then((text) => {
-                    if (req.url.indexOf('/tv') === 0 && req.url.indexOf('/tv_config') === -1) {
+                    if (shouldInjectUserscript(req.url, contentType)) {
                         // Insert the userscript for TizenTube
                         text += `<script src="http://localhost:${PORT}/tizentube/userScript.js?ver=${Date.now()}"></script>`;
                         text += historyReportsScript;
                     }
 
-                    const proxyPrefix = `http://localhost:${PORT}/cors-bypass/`;
+                    text = rewriteBody(text, PORT);
 
-                    // Rewrite rules for replacing URLs so CORS and presumably YT is happy.
-                    text = text.replace(/https:\/\/([a-zA-Z0-9-.]+)\.googlevideo\.com/g, `${proxyPrefix}https://$1.googlevideo.com`);
-                    text = text.replace(/https:\\\/\\\/([a-zA-Z0-9-.]+)\.googlevideo\.com/g, `http:\\\/\\\/localhost:${PORT}\\\/cors-bypass\\\/https:\\\/\\\/$1.googlevideo.com`);
-                    text = text.replace(/"\/\/([a-zA-Z0-9-.]+)\.googlevideo\.com/g, `"${proxyPrefix}https://$1.googlevideo.com`);
-
-                    text = text.replace(/https:\/\/www\.gstatic\.com/g, `${proxyPrefix}https://www.gstatic.com`);
-                    text = text.replace(/http:\/\/www\.gstatic\.com/g, `${proxyPrefix}https://www.gstatic.com`);
-                    text = text.replace(/"\/\/www\.gstatic\.com/g, `"${proxyPrefix}https://www.gstatic.com`);
-                    text = text.replace(/\(\/\/www\.gstatic\.com/g, `(${proxyPrefix}https://www.gstatic.com`);
-
-                    text = text.replace(/https:\/\/yt3\.ggpht\.com/g, `${proxyPrefix}https://yt3.ggpht.com`);
-
-                    text = text.replace(/https:\/\/clients1\.google\.com/g, `${proxyPrefix}https://clients1.google.com`);
-                    text = text.replace(/http:\/\/clients1\.google\.com/g, `${proxyPrefix}https://clients1.google.com`);
-                    text = text.replace(/"\/\/clients1\.google\.com/g, `"${proxyPrefix}https://clients1.google.com`);
-
-                    text = text.replace('Set(["www.youtube.com","accounts.google.com"]);', 'Set(["www.youtube.com", "accounts.google.com", "localhost"]);');
-                    text = text.replace(/:document\.location\.toString\(\)/g, `:document.location.toString().replace("http://localhost:${PORT}", "https://www.youtube.com")`);
-                    text = text.replace(/euri:[^,]+,/g, `euri:document.location.toString().replace("http://localhost:${PORT}", "https://www.youtube.com"),`)
-                    text = text.replace(/https:\/\/s\.youtube\.com/g, `${proxyPrefix}https://s.youtube.com`);
-                    text = text.replace(/redirector.googlevideo.com/g, `${proxyPrefix}https://redirector.googlevideo.com`);
-                    text = text.replace(/this.scheme="https"/, 'this.scheme="http"');
-                    text = text.replace(/https\:\/\/jnn-pa.googleapis.com/g, `${proxyPrefix}https://jnn-pa.googleapis.com`);
-                    text = text.replace(/https:\/\/yt3\.googleusercontent\.com/g, `${proxyPrefix}https://yt3.googleusercontent.com`);
-                    text = text.replace(/"\/\/yt3\.googleusercontent\.com/g, `"${proxyPrefix}https://yt3.googleusercontent.com`);
-
-                    // In order to fix history not working
-                    text = text.replace(/=window\.location\.href;/, `=window.location.href.replace("http://localhost:${PORT}", "https://www.youtube.com");`)
-                    text = text.replace(/=document\.location\.href/, `=document.location.href.replace("http://localhost:${PORT}", "https://www.youtube.com")`)
+                    if (response.status === 200 && isCacheableStatic(req.method, req.url, contentType)) {
+                        textCache.set(targetUrl, contentType, text);
+                    }
 
                     res.send(text);
                 });
             } else {
                 if (response.body) {
+                    response.body.on('error', (e) => {
+                        console.error(`Stream error for [${targetUrl}]: ${e}`);
+                        res.end();
+                    });
                     response.body.pipe(res);
                 } else {
                     res.end();
@@ -270,13 +337,41 @@ app.all('*', (req, res) => {
         .catch((error) => {
             console.error(`Proxy Error for [${targetUrl}]: ${error}`);
             console.error(error.stack)
+            stats.failures++;
+            stats.lastErrors.unshift({ time: new Date().toISOString(), url: targetUrl.split('?')[0], error: String(error) });
+            if (stats.lastErrors.length > 20) stats.lastErrors.length = 20;
             if (!res.headersSent) {
-                res.status(500).send('Proxy Connection Broken');
+                const timedOut = error && error.type === 'request-timeout';
+                res.status(timedOut ? 504 : 502).send('Proxy Connection Broken');
+            } else {
+                res.end();
             }
         });
 });
 
 app.listen(PORT, '127.0.0.1');
+
+const statusApp = express();
+statusApp.get('/', (req, res) => {
+    const s = statusPayload();
+    const rows = s.lastErrors.map(e => `<tr><td>${e.time}</td><td>${escapeHtml(e.url)}</td><td>${escapeHtml(e.error)}</td></tr>`).join('');
+    res.send(`<!DOCTYPE html><meta charset="utf-8"><title>TizenTube status</title>
+<style>body{font-family:sans-serif;background:#0f0f0f;color:#eee;padding:20px}td,th{border:1px solid #444;padding:4px 8px;text-align:left}table{border-collapse:collapse}</style>
+<h1>TizenTube ${escapeHtml(s.version)}</h1>
+<p>Mode: <b>${s.mode}</b> &middot; Userscript: <b>${s.userscript}</b> &middot; Running since ${s.startedAt}</p>
+<p>Requests: ${s.requests} &middot; Failed: ${s.failures} &middot; Served from cache: ${s.cacheHits} (${Math.round(s.cacheBytes / 1024)} KB) &middot; Account token seen: ${s.hasAccountToken ? 'yes' : 'no'}</p>
+<h2>Last errors</h2><table><tr><th>Time (UTC)</th><th>URL</th><th>Error</th></tr>${rows || '<tr><td colspan="3">None</td></tr>'}</table>`);
+});
+statusApp.get('/status', (req, res) => res.json(statusPayload()));
+try {
+    statusApp.listen(STATUS_PORT, '0.0.0.0').on('error', e => console.error(`Status server: ${e}`));
+} catch (e) {
+    console.error(`Status server failed: ${e}`);
+}
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
 
 
 if (cobaltSetup()) {

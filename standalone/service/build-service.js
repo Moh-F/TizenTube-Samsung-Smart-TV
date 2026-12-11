@@ -19,7 +19,18 @@ async function build() {
     const outDir = path.join(__dirname, 'dist');
     if (!fs.existsSync(outDir)) fs.mkdirSync(outDir);
 
-    fs.writeFileSync(path.join(outDir, 'index.js'), fixedCode);
+    const version = (/<widget[^>]*\sversion="([^"]+)"/.exec(fs.readFileSync(path.join(__dirname, '../config.xml'), 'utf8')) || [])[1] || 'dev';
+    fs.writeFileSync(path.join(outDir, 'index.js'), fixedCode.replace(/__TIZENTUBE_VERSION__/g, version));
+
+    // Ship the userscript built from mods/ (npm run build in mods writes ../dist/userScript.js) next to
+    // the service, so the TV runs this repository's code instead of the npm copy.
+    const userscript = path.join(__dirname, '../../dist/userScript.js');
+    if (fs.existsSync(userscript)) {
+        fs.copyFileSync(userscript, path.join(outDir, 'userScript.js'));
+        console.log('Bundled userscript from', userscript);
+    } else {
+        console.warn('WARNING: ../../dist/userScript.js not found; the service will fall back to the npm userscript. Build mods first.');
+    }
 
     fs.rmSync(path.join(__dirname, 'transpiled'), { recursive: true, force: true });
 }
