@@ -1,0 +1,63 @@
+name: Build TizenTube (unsigned)
+
+# Builds the userscript, the service and an unsigned TizenTubeOld.wgt without any secrets.
+# Sign it on the PC with your own Samsung certificate profile (see tools/install-on-tv.ps1).
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the userscript (mods)
+        working-directory: mods
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Build the DIAL service
+        working-directory: service
+        run: |
+          npm install --no-audit --no-fund
+          npx rollup -c rollup.config.js
+
+      - name: Build the standalone service (bundles the userscript)
+        working-directory: standalone/service
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npm run build
+          test -f dist/userScript.js
+
+      - name: Package TizenTubeOld (unsigned)
+        run: |
+          node standalone/service/build-service.js remove-cobalt-flags
+          mkdir -p release
+          cd standalone
+          zip -r ../release/TizenTubeOld-unsigned.wgt . \
+            -x 'service/node_modules/*' 'service/transpiled/*' 'service/test/*' '*.bak' '*.wgt'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TizenTubeOld-unsigned-${{ github.sha }}
+          path: release/*
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*

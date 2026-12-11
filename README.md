@@ -22,7 +22,7 @@
 
 ## ❓ How to install
 
-Follow the guide in the [Installation Guide](./docs/README.md).
+Follow the guide in the [Installation Guide](./docs/README.md). For this fork's build and install steps, see [docs/FORK.md](./docs/FORK.md).
 
 ## ✨ Features
 - 📺 **Picture-in-Picture Mode**
