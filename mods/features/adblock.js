@@ -22,11 +22,6 @@ JSON.parse = function () {
     const adBlockEnabled = configRead('enableAdBlock');
     const signinReminderEnabled = configRead('enableSigninReminder');
 
-    if (r?.playbackContext?.contentPlaybackContext) {
-      // Handle inline playback without ads
-      console.log(r.playbackContext.contentPlaybackContext);
-    }
-
     if (r.adPlacements && adBlockEnabled) {
       r.adPlacements = [];
     }
