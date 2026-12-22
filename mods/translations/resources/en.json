@@ -342,5 +342,9 @@
     "autoRetry": {
         "title": "Playback error",
         "subtitle": "Trying to play the video again..."
+    },
+    "exitApp": {
+        "title": "Exit app",
+        "subtitle": "Close TizenTube and return to the TV"
     }
 }

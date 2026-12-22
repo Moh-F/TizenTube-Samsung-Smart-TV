@@ -328,5 +328,9 @@
     },
     "common": {
         "back": "Back"
+    },
+    "exitApp": {
+        "title": "App beenden",
+        "subtitle": "TizenTube schließen und zum Fernseher zurückkehren"
     }
 }

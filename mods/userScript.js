@@ -34,6 +34,8 @@ import "./features/videoQueuing.js";
 import "./features/enableFeatures.js";
 import "./ui/customUI.js";
 import "./ui/customGuideAction.js";
+// After customGuideAction.js, so sorting and hiding menu entries never touches the exit entry.
+import "./ui/exitButton.js";
 import "./features/autoFrameRate.js";
 import "./ui/clock.js";
 import "./features/autoRetry.js";

@@ -24,6 +24,7 @@ const {
     shouldInjectUserscript,
     rewriteBody,
     createTextCache,
+    createOneShot,
     isCacheableStatic
 } = require('./utils/proxyUtils.js');
 
@@ -38,6 +39,9 @@ const stats = { startedAt: new Date().toISOString(), requests: 0, failures: 0, c
 let lastAuthorization = null;
 let lastAuthorizationAt = 0;
 let lastMode = 'unknown';
+
+// Set when the page could not close the app itself; index.html then exits instead of opening YouTube.
+const exitRequest = createOneShot(8000);
 
 // YouTube's player sends its history reports (/api/stats/playback, /watchtime and /qoe) to
 // //www.youtube.com. From a page served by this proxy that is a plain http request straight to YouTube,
@@ -95,8 +99,17 @@ app.use((req, res, next) => {
 app.get('/tizentube/getState', (req, res) => {
     injector.canConnectToDaemon().then(r => {
         lastMode = r.canConnectToDaemon ? 'injector' : 'proxy';
+        r.exitRequested = exitRequest.take();
         res.json(r);
     });
+});
+
+app.post('/tizentube/exit', (req, res) => {
+    exitRequest.set();
+    // Shown on the status page, to see why the direct way did not work.
+    stats.lastErrors.unshift({ time: new Date().toISOString(), url: 'exit', error: String(req.query.reason || 'unknown') });
+    if (stats.lastErrors.length > 20) stats.lastErrors.length = 20;
+    res.status(204).end();
 });
 
 // Version and health of the service. Also served to the local network on STATUS_PORT, so it can be

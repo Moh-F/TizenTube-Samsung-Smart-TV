@@ -25,6 +25,18 @@ export default function modernUI(update, parameters) {
                 ])
             }
         },
+        window.h5vcc ? null : {
+            name: t('exitApp.title'),
+            subtitle: t('exitApp.subtitle'),
+            icon: 'OPEN_IN_NEW',
+            value: null,
+            action: {
+                customAction: {
+                    action: 'EXIT_APP',
+                    parameters: []
+                }
+            }
+        },
         {
             name: t('settings.options.socialMedia.title'),
             icon: 'PRIVACY_UNLISTED',
