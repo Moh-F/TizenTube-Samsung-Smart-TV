@@ -13,6 +13,9 @@ This fork targets older Samsung TVs (Tizen 3 to 5.5) running `TizenTubeOld.wgt` 
 - A status page for the PC: `http://<TV IP>:8102/` (version, mode, request counters, last errors).
 - Settings are backed up to the service and restored when the page's storage is empty.
 - New settings: sleep timer, retry a video once on a playback error. Arabic translation completed.
+- Skip intro: a button appears over the video when the intro's position is known (SponsorBlock or a chapter
+  named like an intro); OK jumps to its end. The player controls also get a button that jumps forward by a
+  set length (85 s by default) for series without that data.
 - On the standalone app, a toast says when a newer release of this fork exists.
 
 ## Build

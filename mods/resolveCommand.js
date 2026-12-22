@@ -8,6 +8,7 @@ import { t } from 'i18next';
 import { requestNextAndNavigateChannel, getFeedbackPanelTokens, sendFeedbackToken } from './utils/innerTubeCalls.js';
 import qrcode from 'qrcode-npm';
 import showGuideSettings from './ui/sidebarModification.js';
+import { skipIntro } from './features/skipIntro.js';
 
 export default function resolveCommand(cmd, _) {
     // resolveCommand function is pretty OP, it can do from opening modals, changing client settings and way more.
@@ -211,6 +212,9 @@ function customAction(action, parameters) {
             document.dispatchEvent(kE);
 
             document.querySelector('video').currentTime = parameters.time;
+            break;
+        case 'SKIP_INTRO':
+            skipIntro();
             break;
         case 'TT_SETTINGS_SHOW':
             modernUI();
