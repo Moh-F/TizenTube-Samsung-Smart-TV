@@ -5,6 +5,7 @@ import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, Ti
 import { findFeedbackToken } from '../utils/innerTubeCalls.js';
 import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
+import { collectIntroChapters } from './skipIntro.js';
 
 /**
  * This is a minimal reimplementation of the following uBlock Origin rule:
@@ -212,6 +213,8 @@ JSON.parse = function () {
       });
     }*/
 
+    collectIntroChapters(r);
+
     // Manual SponsorBlock Skips
 
     if (r?.playerOverlays?.playerOverlayRenderer) {
@@ -224,6 +227,8 @@ JSON.parse = function () {
         const manualSkippedSegments = configRead('sponsorBlockManualSkips');
         if (window?.sponsorblock?.segments) {
           for (const segment of window.sponsorblock.segments) {
+            // features/skipIntro.js shows its own button for intros.
+            if (segment.category === 'intro' && configRead('enableSkipIntroButton')) continue;
             if (manualSkippedSegments.includes(segment.category)) {
               const timelyActionData = timelyAction(
                 t('sponsorblock.toasts.skip', { segment: t(`sponsorblock.segments.${segment.category}`) }),

@@ -73,6 +73,8 @@ const defaultConfig = {
   hideRelatedVideosPlayer: false,
   enableAutoRetryOnError: true,
   sleepTimerMinutes: 0,
+  enableSkipIntroButton: true,
+  skipIntroSeconds: 85,
   enableSettingsBackup: true,
 };
 

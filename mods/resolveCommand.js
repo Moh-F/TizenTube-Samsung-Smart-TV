@@ -9,6 +9,7 @@ import { requestNextAndNavigateChannel, getFeedbackPanelTokens, sendFeedbackToke
 import qrcode from 'qrcode-npm';
 import showGuideSettings from './ui/sidebarModification.js';
 import exitApp from './features/exitApp.js';
+import { skipIntro } from './features/skipIntro.js';
 
 export default function resolveCommand(cmd, _) {
     // resolveCommand function is pretty OP, it can do from opening modals, changing client settings and way more.
@@ -221,6 +222,9 @@ function customAction(action, parameters) {
             break;
         case 'EXIT_APP':
             exitApp();
+            break;
+        case 'SKIP_INTRO':
+            skipIntro();
             break;
         case 'TT_SETTINGS_SHOW':
             modernUI();

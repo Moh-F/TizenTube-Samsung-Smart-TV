@@ -155,3 +155,21 @@ div[idomkey="shadow"] {
 .ytContribIconHost::before {
     font-family: "YouTube Icons Outlined";
 }
+
+/* Skip intro button over the video */
+
+.tt-skip-intro {
+  position: fixed !important;
+  right: 4%;
+  bottom: 14%;
+  z-index: 1100;
+  padding: 0.7em 1.4em;
+  background: #f1f1f1;
+  color: #0f0f0f;
+  border-radius: 2em;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 2.6vh;
+  font-weight: 500;
+  line-height: 1.2;
+  pointer-events: none;
+}

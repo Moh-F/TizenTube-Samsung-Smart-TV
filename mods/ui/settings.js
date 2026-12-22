@@ -455,6 +455,28 @@ export default function modernUI(update, parameters) {
                     value: 'enableAutoRetryOnError'
                 },
                 {
+                    name: t('skipIntro.enable'),
+                    icon: 'SKIP_NEXT',
+                    value: 'enableSkipIntroButton'
+                },
+                {
+                    name: t('skipIntro.lengthTitle'),
+                    icon: 'TIMER',
+                    value: null,
+                    menuId: 'tt-skip-intro-length',
+                    menuHeader: {
+                        title: t('skipIntro.lengthTitle'),
+                        subtitle: t('skipIntro.lengthSubtitle')
+                    },
+                    options: [30, 45, 60, 75, 85, 90, 105, 120, 150, 180].map((seconds) => {
+                        return {
+                            name: t('skipIntro.seconds', { count: seconds }),
+                            key: 'skipIntroSeconds',
+                            value: seconds
+                        }
+                    })
+                },
+                {
                     name: t('sleepTimer.title'),
                     icon: 'TIMER',
                     value: null,

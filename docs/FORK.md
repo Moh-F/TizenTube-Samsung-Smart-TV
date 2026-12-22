@@ -15,6 +15,9 @@ This fork targets older Samsung TVs (Tizen 3 to 5.5) running `TizenTubeOld.wgt` 
 - New settings: sleep timer, retry a video once on a playback error. Arabic translation completed.
 - "Exit app" at the end of the left menu and in the TizenTube settings (green button); Back on the home
   screen also closes the app when YouTube asks to exit.
+- Skip intro: a button appears over the video when the intro's position is known (SponsorBlock or a chapter
+  named like an intro); OK jumps to its end. The player controls also get a button that jumps forward by a
+  set length (85 s by default) for series without that data.
 - On the standalone app, a toast says when a newer release of this fork exists.
 
 ## Build
