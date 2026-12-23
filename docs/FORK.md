@@ -13,6 +13,10 @@ This fork targets older Samsung TVs (Tizen 3 to 5.5) running `TizenTubeOld.wgt` 
 - A status page for the PC: `http://<TV IP>:8102/` (version, mode, request counters, last errors).
 - Settings are backed up to the service and restored when the page's storage is empty.
 - New settings: sleep timer, retry a video once on a playback error. Arabic translation completed.
+- Anonymous statistics and error reports of this fork go to the developer's dashboard (random id, version, TV
+  model, Tizen version, language, errors of the TizenTube script and service), and a message from the developer
+  can appear as a toast. Never what is watched, searches or the account. Setting "Anonymous Statistics and
+  Error Reports", on by default; off also deletes waiting reports. Proxy mode only.
 - On the standalone app, a toast says when a newer release of this fork exists.
 
 ## Build

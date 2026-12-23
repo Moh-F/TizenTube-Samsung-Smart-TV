@@ -342,5 +342,9 @@
     "autoRetry": {
         "title": "Playback error",
         "subtitle": "Trying to play the video again..."
+    },
+    "telemetry": {
+        "title": "Anonymous Statistics and Error Reports",
+        "subtitle": "Helps the developer of this version fix errors. Never what you watch, search or your account"
     }
 }
