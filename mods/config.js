@@ -74,6 +74,7 @@ const defaultConfig = {
   enableAutoRetryOnError: true,
   sleepTimerMinutes: 0,
   enableSettingsBackup: true,
+  enableStatistics: true,
 };
 
 let localConfig;

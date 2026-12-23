@@ -8,6 +8,7 @@ const PORT = 8100;
 const STATUS_PORT = 8102;
 const VERSION = '__TIZENTUBE_VERSION__';
 const CONFIG_BACKUP_PATH = '/home/owner/share/tizentube-config.json';
+const TELEMETRY_PATH = '/home/owner/share/tizentube-stats.json';
 const fs = require('fs');
 const fetch = require('node-fetch');
 const cobaltSetup = require('./utils/cobaltSetup.js');
@@ -16,6 +17,7 @@ const URL = require('url');
 const path = require('path');
 const injector = require('./utils/injector.js');
 const { getUserscript, hasBundled } = require('./utils/userscript.js');
+const { createTelemetry } = require('./utils/telemetry.js');
 const {
     hostMatches,
     rewriteLocation,
@@ -144,6 +146,48 @@ app.post('/tizentube/config', express.text({ type: '*/*', limit: '1mb' }), (req,
     } catch (e) {
         res.status(500).json({ error: String(e) });
     }
+});
+
+// Anonymous statistics and error reports (see utils/telemetry.js). It stays silent until the page says the
+// setting is on; the answer can carry a message from the developer for the screen.
+const telemetry = createTelemetry({
+    file: TELEMETRY_PATH,
+    version: VERSION,
+    fetch: fetch,
+    device: () => {
+        const capability = (name, fallback) => {
+            try {
+                return tizen.systeminfo.getCapability(name) || fallback;
+            } catch (e) {
+                return fallback;
+            }
+        };
+        return {
+            model: `Samsung ${capability('http://tizen.org/system/model_name', 'TV')}`,
+            os: `Tizen ${capability('http://tizen.org/feature/platform.version', '')}`.trim()
+        };
+    }
+});
+telemetry.startTimer();
+process.on('uncaughtException', (error) => {
+    console.error(error && error.stack || error);
+    telemetry.record('fatal', 'service', String(error), error && error.stack);
+    // Without another handler the process would have ended here; keep it that way.
+    if (process.listeners('uncaughtException').length === 1) process.exit(1);
+});
+
+app.post('/tizentube/telemetry', express.text({ type: '*/*', limit: '64kb' }), (req, res) => {
+    let body;
+    try {
+        body = JSON.parse(req.body);
+    } catch (e) {
+        return res.status(400).json({ error: String(e) });
+    }
+    if (body && body.error) {
+        telemetry.record('error', 'page', String(body.error.message), String(body.error.stack || ''));
+        return res.json({});
+    }
+    telemetry.hello(body || {}).then(notice => res.json({ notice: notice }));
 });
 
 app.get('/tizentube/debugger', (req, res) => {
