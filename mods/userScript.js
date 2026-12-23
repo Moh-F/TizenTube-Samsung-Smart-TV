@@ -39,3 +39,4 @@ import "./ui/clock.js";
 import "./features/autoRetry.js";
 import "./features/sleepTimer.js";
 import "./features/skipIntro.js";
+import "./features/telemetry.js";

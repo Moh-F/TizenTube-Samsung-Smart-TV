@@ -16,6 +16,10 @@ This fork targets older Samsung TVs (Tizen 3 to 5.5) running `TizenTubeOld.wgt` 
 - Skip intro: a button appears over the video when the intro's position is known (SponsorBlock or a chapter
   named like an intro); OK jumps to its end. The player controls also get a button that jumps forward by a
   set length (85 s by default) for series without that data.
+- Anonymous statistics and error reports of this fork go to the developer's dashboard (random id, version, TV
+  model, Tizen version, language, errors of the TizenTube script and service), and a message from the developer
+  can appear as a toast. Never what is watched, searches or the account. Setting "Anonymous Statistics and
+  Error Reports", on by default; off also deletes waiting reports. Proxy mode only.
 - On the standalone app, a toast says when a newer release of this fork exists.
 
 ## Build

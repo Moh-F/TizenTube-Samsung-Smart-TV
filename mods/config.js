@@ -76,6 +76,7 @@ const defaultConfig = {
   enableSkipIntroButton: true,
   skipIntroSeconds: 85,
   enableSettingsBackup: true,
+  enableStatistics: true,
 };
 
 let localConfig;
