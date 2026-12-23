@@ -822,6 +822,13 @@ export default function modernUI(update, parameters) {
                 }
             ]
         },
+        window.location.hostname === 'localhost' ?
+            {
+                name: t('telemetry.title'),
+                subtitle: t('telemetry.subtitle'),
+                icon: 'INFO',
+                value: 'enableStatistics'
+            } : null,
         window.h5vcc && window.h5vcc.tizentube ?
             {
                 name: t('settings.options.updater.title'),
