@@ -4,6 +4,7 @@ import { extractAssignedFunctions } from "../utils/ASTParser.js";
 import { configRead } from "../config.js";
 import { ButtonRenderer } from "./ytUI.js";
 import { t } from 'i18next';
+import { shouldOfferSkipIntro } from "../features/skipIntro.js";
 
 function applyPatches() {
     if (!window._yttv) return setTimeout(applyPatches, 250);
@@ -119,6 +120,36 @@ function applyPatches() {
                         )
                     }
                 });
+                return res;
+            }
+        }
+
+        if (engagementActionButton) {
+            const origEngagementActionButton = inst[engagementActionButton];
+            inst[engagementActionButton] = function () {
+                const res = origEngagementActionButton.apply(this, arguments);
+                const type = 'TRANSPORT_CONTROLS_BUTTON_TYPE_SKIP_INTRO';
+                // The list can be the same array on every render, so remove the button when it no longer fits.
+                const idx = res.findIndex(item => item.type === type);
+                if (!shouldOfferSkipIntro()) {
+                    if (idx !== -1) res.splice(idx, 1);
+                } else if (idx === -1) {
+                    res.unshift({
+                        type,
+                        button: {
+                            buttonRenderer: ButtonRenderer(
+                                false,
+                                t('skipIntro.button', { count: configRead('skipIntroSeconds') }),
+                                'SKIP_NEXT',
+                                {
+                                    customAction: {
+                                        action: 'SKIP_INTRO',
+                                    }
+                                }
+                            )
+                        }
+                    });
+                }
                 return res;
             }
         }

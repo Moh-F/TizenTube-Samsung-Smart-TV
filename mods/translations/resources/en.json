@@ -339,9 +339,21 @@
         "firedTitle": "Sleep Timer",
         "firedSubtitle": "The video was paused."
     },
+    "skipIntro": {
+        "popup": "Skip intro",
+        "button": "Skip intro (+{{count}} s)",
+        "enable": "Show the skip intro button",
+        "seconds": "{{count}} seconds",
+        "lengthTitle": "Skip intro length",
+        "lengthSubtitle": "How far to jump when the end of the intro is not known"
+    },
     "autoRetry": {
         "title": "Playback error",
         "subtitle": "Trying to play the video again..."
+    },
+    "exitApp": {
+        "title": "Exit app",
+        "subtitle": "Close TizenTube and return to the TV"
     },
     "telemetry": {
         "title": "Anonymous Statistics and Error Reports",

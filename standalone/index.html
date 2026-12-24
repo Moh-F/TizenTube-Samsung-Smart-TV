@@ -76,6 +76,14 @@
             setTimeout(useInjectorOrProxy, 1000);
         }
 
+        // Navigating before this page has loaded would replace it in the history, and the YouTube page
+        // may need to come back here to close the app.
+        function openPage(url) {
+            const open = () => setTimeout(() => { location.href = url; }, 0);
+            if (document.readyState === 'complete') open();
+            else window.addEventListener('load', open);
+        }
+
         function useInjectorOrProxy() {
             let args;
             try {
@@ -85,14 +93,17 @@
             } catch (e) {
                 // Do nothing.
             }
-            fetch('http://localhost:8100/tizentube/getState')
+            // Unique URL: after going back to this page the browser would answer from its cache.
+            fetch(`http://localhost:8100/tizentube/getState?t=${Date.now()}`)
                 .then(r => r.json())
                 .then(res => {
+                    // The YouTube page asked to close the app (see mods/features/exitApp.js).
+                    if (res.exitRequested) return tizen.application.getCurrentApplication().exit();
                     if (res.canConnectToDaemon && !res.isConnecting) {
                         fetch(`http://localhost:8100/tizentube/debugger${args ? `?${args}` : ''}`);
                         tizen.application.getCurrentApplication().exit();
                     } else if (!res.canConnectToDaemon) {
-                        location.href = `http://localhost:8100/tv?additionalDataUrl=${dialUrl}${args ? `&${args}` : ''}`;
+                        openPage(`http://localhost:8100/tv?additionalDataUrl=${dialUrl}${args ? `&${args}` : ''}`);
                     } else {
                         // The injector is still connecting from an earlier start.
                         retryLater();

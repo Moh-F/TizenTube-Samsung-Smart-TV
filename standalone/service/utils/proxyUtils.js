@@ -131,6 +131,20 @@ function createTextCache(maxBytes) {
     };
 }
 
+// A request that is answered once, and only within maxAgeMs, so a stale one cannot close the app later.
+function createOneShot(maxAgeMs, now) {
+    now = now || Date.now;
+    let setAt = null;
+    return {
+        set() { setAt = now(); },
+        take() {
+            const valid = setAt !== null && now() - setAt < maxAgeMs;
+            setAt = null;
+            return valid;
+        }
+    };
+}
+
 function isCacheableStatic(method, url, contentType) {
     return method === 'GET' && url.indexOf('/s/') === 0 &&
         ((contentType || '').indexOf('javascript') !== -1 || (contentType || '').indexOf('text/css') !== -1);
@@ -145,5 +159,6 @@ module.exports = {
     shouldInjectUserscript,
     rewriteBody,
     createTextCache,
+    createOneShot,
     isCacheableStatic
 };

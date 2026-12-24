@@ -329,6 +329,10 @@
     "common": {
         "back": "Back"
     },
+    "exitApp": {
+        "title": "App beenden",
+        "subtitle": "TizenTube schließen und zum Fernseher zurückkehren"
+    },
     "telemetry": {
         "title": "Anonyme Statistik und Fehlerberichte",
         "subtitle": "Hilft dem Entwickler dieser Version, Fehler zu beheben. Nie, was du ansiehst, suchst oder dein Konto"

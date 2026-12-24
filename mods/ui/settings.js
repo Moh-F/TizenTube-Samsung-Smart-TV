@@ -25,6 +25,18 @@ export default function modernUI(update, parameters) {
                 ])
             }
         },
+        window.h5vcc ? null : {
+            name: t('exitApp.title'),
+            subtitle: t('exitApp.subtitle'),
+            icon: 'OPEN_IN_NEW',
+            value: null,
+            action: {
+                customAction: {
+                    action: 'EXIT_APP',
+                    parameters: []
+                }
+            }
+        },
         {
             name: t('settings.options.socialMedia.title'),
             icon: 'PRIVACY_UNLISTED',
@@ -441,6 +453,28 @@ export default function modernUI(update, parameters) {
                     name: t('settings.options.videoPlayer.options.autoRetry'),
                     icon: 'PLAY_CIRCLE',
                     value: 'enableAutoRetryOnError'
+                },
+                {
+                    name: t('skipIntro.enable'),
+                    icon: 'SKIP_NEXT',
+                    value: 'enableSkipIntroButton'
+                },
+                {
+                    name: t('skipIntro.lengthTitle'),
+                    icon: 'TIMER',
+                    value: null,
+                    menuId: 'tt-skip-intro-length',
+                    menuHeader: {
+                        title: t('skipIntro.lengthTitle'),
+                        subtitle: t('skipIntro.lengthSubtitle')
+                    },
+                    options: [30, 45, 60, 75, 85, 90, 105, 120, 150, 180].map((seconds) => {
+                        return {
+                            name: t('skipIntro.seconds', { count: seconds }),
+                            key: 'skipIntroSeconds',
+                            value: seconds
+                        }
+                    })
                 },
                 {
                     name: t('sleepTimer.title'),

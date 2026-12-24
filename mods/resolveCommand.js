@@ -8,6 +8,8 @@ import { t } from 'i18next';
 import { requestNextAndNavigateChannel, getFeedbackPanelTokens, sendFeedbackToken } from './utils/innerTubeCalls.js';
 import qrcode from 'qrcode-npm';
 import showGuideSettings from './ui/sidebarModification.js';
+import exitApp from './features/exitApp.js';
+import { skipIntro } from './features/skipIntro.js';
 
 export default function resolveCommand(cmd, _) {
     // resolveCommand function is pretty OP, it can do from opening modals, changing client settings and way more.
@@ -36,6 +38,12 @@ export function patchResolveCommand() {
 
             const ogResolve = window._yttv[key].instance.resolveCommand;
             window._yttv[key].instance.resolveCommand = function (cmd, _) {
+                // YouTube's own exit (Back on the home screen) does not close the standalone app.
+                if (cmd?.signalAction?.signal === 'EXIT_APP' && !window.h5vcc) {
+                    exitApp();
+                    return true;
+                }
+
                 if (cmd.setClientSettingEndpoint) {
                     // Command to change client settings. Use TizenTube configuration to change settings.
                     for (const settings of cmd.setClientSettingEndpoint.settingDatas) {
@@ -180,7 +188,7 @@ export function patchResolveCommand() {
                 if (cmd?.requestAccountSelectorCommand
                     && cmd.requestAccountSelectorCommand?.identityActionContext?.eventTrigger === 'ACCOUNT_EVENT_TRIGGER_ON_EXIT') {
                     if (!configRead('enableWhosWatchingMenuOnAppExit')) {
-                        ogResolve.call(this, {
+                        window._yttv[key].instance.resolveCommand({
                             signalAction: {
                                 signal: 'EXIT_APP'
                             }
@@ -211,6 +219,12 @@ function customAction(action, parameters) {
             document.dispatchEvent(kE);
 
             document.querySelector('video').currentTime = parameters.time;
+            break;
+        case 'EXIT_APP':
+            exitApp();
+            break;
+        case 'SKIP_INTRO':
+            skipIntro();
             break;
         case 'TT_SETTINGS_SHOW':
             modernUI();

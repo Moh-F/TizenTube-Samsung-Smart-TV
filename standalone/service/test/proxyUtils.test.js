@@ -70,3 +70,15 @@ test('only versioned player scripts are cached', () => {
     assert.ok(!u.isCacheableStatic('GET', '/youtubei/v1/player', 'application/json'));
     assert.ok(!u.isCacheableStatic('GET', '/tv', 'text/html'));
 });
+
+test('an exit request is answered once and expires', () => {
+    let time = 0;
+    const request = u.createOneShot(1000, () => time);
+    assert.strictEqual(request.take(), false);
+    request.set();
+    assert.strictEqual(request.take(), true);
+    assert.strictEqual(request.take(), false);
+    request.set();
+    time = 1000;
+    assert.strictEqual(request.take(), false);
+});
