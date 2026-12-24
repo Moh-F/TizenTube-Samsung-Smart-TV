@@ -66,6 +66,7 @@ class SponsorBlockHandler {
   scheduleSkipHandler = null;
   durationChangeHandler = null;
   segments = null;
+  loadState = 'loading'; // for the status page: loading, no data, loaded or the error
   skippableCategories = [];
   manualSkippableCategories = [];
   skippedCategories = new Map();
@@ -75,6 +76,15 @@ class SponsorBlockHandler {
   }
 
   async init() {
+    try {
+      await this.load();
+    } catch (err) {
+      this.loadState = 'failed: ' + err;
+      console.warn(this.videoID, 'SponsorBlock failed:', err);
+    }
+  }
+
+  async load() {
     const videoHash = sha256(this.videoID).substring(0, 4);
     const categories = [
       'sponsor',
@@ -92,6 +102,12 @@ class SponsorBlockHandler {
         JSON.stringify(categories)
       )}`
     );
+    // 404 = nothing is known about this video.
+    if (resp.status === 404) {
+      this.loadState = 'no data';
+      return;
+    }
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const results = await resp.json();
 
     const result = results.find((v) => v.videoID === this.videoID);
@@ -99,10 +115,12 @@ class SponsorBlockHandler {
 
     if (!result || !result.segments || !result.segments.length) {
       console.info(this.videoID, 'No segments found.');
+      this.loadState = 'no data';
       return;
     }
 
     this.segments = result.segments;
+    this.loadState = 'loaded';
     this.manualSkippableCategories = configRead('sponsorBlockManualSkips');
     this.skippableCategories = this.getSkippableCategories();
 

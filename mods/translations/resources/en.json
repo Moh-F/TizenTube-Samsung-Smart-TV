@@ -344,6 +344,7 @@
         "button": "Skip intro (+{{count}} s)",
         "enable": "Show the skip intro button",
         "seconds": "{{count}} seconds",
+        "learned": "The button will appear here in the next episodes of this channel.",
         "lengthTitle": "Skip intro length",
         "lengthSubtitle": "How far to jump when the end of the intro is not known"
     },
