@@ -41,6 +41,8 @@ const stats = { startedAt: new Date().toISOString(), requests: 0, failures: 0, c
 let lastAuthorization = null;
 let lastAuthorizationAt = 0;
 let lastMode = 'unknown';
+// What the page last said about its skip intro button (see mods/features/skipIntro.js).
+let skipIntroState = null;
 
 // Set when the page could not close the app itself; index.html then exits instead of opening YouTube.
 const exitRequest = createOneShot(8000);
@@ -127,9 +129,19 @@ function statusPayload() {
         cacheHits: stats.cacheHits,
         cacheBytes: textCache.size,
         hasAccountToken: !!lastAuthorization,
+        skipIntro: skipIntroState,
         lastErrors: stats.lastErrors
     };
 }
+
+app.post('/tizentube/skipIntro', express.text({ type: '*/*', limit: '4kb' }), (req, res) => {
+    try {
+        skipIntroState = JSON.parse(req.body);
+    } catch (e) {
+        return res.status(400).json({ error: String(e) });
+    }
+    res.status(204).end();
+});
 
 app.get('/tizentube/status', (req, res) => {
     res.json(statusPayload());
@@ -417,6 +429,7 @@ statusApp.get('/', (req, res) => {
 <h1>TizenTube ${escapeHtml(s.version)}</h1>
 <p>Mode: <b>${s.mode}</b> &middot; Userscript: <b>${s.userscript}</b> &middot; Running since ${s.startedAt}</p>
 <p>Requests: ${s.requests} &middot; Failed: ${s.failures} &middot; Served from cache: ${s.cacheHits} (${Math.round(s.cacheBytes / 1024)} KB) &middot; Account token seen: ${s.hasAccountToken ? 'yes' : 'no'}</p>
+<p>Skip intro (last video): ${s.skipIntro ? escapeHtml(JSON.stringify(s.skipIntro)) : 'no video yet'}</p>
 <h2>Last errors</h2><table><tr><th>Time (UTC)</th><th>URL</th><th>Error</th></tr>${rows || '<tr><td colspan="3">None</td></tr>'}</table>`);
 });
 statusApp.get('/status', (req, res) => res.json(statusPayload()));

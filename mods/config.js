@@ -75,6 +75,7 @@ const defaultConfig = {
   sleepTimerMinutes: 0,
   enableSkipIntroButton: true,
   skipIntroSeconds: 85,
+  skipIntroLearned: {},
   enableSettingsBackup: true,
   enableStatistics: true,
 };

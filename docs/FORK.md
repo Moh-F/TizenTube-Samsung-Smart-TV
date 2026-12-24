@@ -17,7 +17,8 @@ This fork targets older Samsung TVs (Tizen 3 to 5.5) running `TizenTubeOld.wgt` 
   screen also closes the app when YouTube asks to exit.
 - Skip intro: a button appears over the video when the intro's position is known (SponsorBlock or a chapter
   named like an intro); OK jumps to its end. The player controls also get a button that jumps forward by a
-  set length (85 s by default) for series without that data.
+  set length (85 s by default) for series without that data. Using it teaches the app where that channel's
+  intro is, and later episodes show the button over the video there. The status page says why it is hidden.
 - Anonymous statistics and error reports of this fork go to the developer's dashboard (random id, version, TV
   model, Tizen version, language, errors of the TizenTube script and service), and a message from the developer
   can appear as a toast. Never what is watched, searches or the account. Setting "Anonymous Statistics and

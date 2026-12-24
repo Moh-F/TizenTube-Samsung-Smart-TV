@@ -5,7 +5,7 @@ import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, Ti
 import { findFeedbackToken } from '../utils/innerTubeCalls.js';
 import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
-import { collectIntroChapters } from './skipIntro.js';
+import { collectIntroData } from './skipIntro.js';
 
 /**
  * This is a minimal reimplementation of the following uBlock Origin rule:
@@ -213,7 +213,7 @@ JSON.parse = function () {
       });
     }*/
 
-    collectIntroChapters(r);
+    collectIntroData(r);
 
     // Manual SponsorBlock Skips
 
