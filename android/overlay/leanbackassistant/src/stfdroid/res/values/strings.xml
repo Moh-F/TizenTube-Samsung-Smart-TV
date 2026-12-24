@@ -1,0 +1,5 @@
+<resources translatable="false">
+    <string name="search_label">SmartTizen</string>
+    <string name="settings_description">SmartTizen</string>
+    <string name="search_authority">com.mohdev.smarttizen.search_provider</string>
+</resources>

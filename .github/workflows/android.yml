@@ -1,0 +1,135 @@
+name: Build SmartTizen (Android TV)
+
+# Checks out SmartTube at the commit in android/version.env, applies android/ and builds the APK.
+# Pull requests and builds without signing secrets give a debug APK for trying the app. A push to main
+# with the secrets publishes a signed release once per VERSION_NAME; the app then offers it by itself.
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Check out SmartTube at the pinned commit
+        run: |
+          grep -v '^#' android/version.env >> "$GITHUB_ENV"
+          . android/version.env
+          git init -q smarttube && cd smarttube
+          git remote add origin "$UPSTREAM_REPO"
+          git fetch -q --depth 1 origin "$UPSTREAM_COMMIT"
+          git checkout -q FETCH_HEAD
+          git submodule update --init --depth 1
+
+      - name: Apply SmartTizen
+        run: python3 android/apply.py smarttube
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: smarttizen-${{ env.UPSTREAM_COMMIT }}
+
+      - name: Signing key
+        id: key
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::No signing secrets. Only a debug APK is built and nothing is published."
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.p12"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > smarttube/keystore.properties
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Unit tests
+        working-directory: smarttube
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :common:testStfdroidDebugUnitTest --tests '*smarttizen*'
+
+      - name: Build the APK
+        working-directory: smarttube
+        run: ./gradlew --no-daemon :smarttubetv:assembleStfdroid${{ steps.key.outputs.signed == 'true' && 'Release' || 'Debug' }}
+
+      - name: Collect and check
+        run: |
+          mkdir out
+          cp smarttube/smarttubetv/build/outputs/apk/stfdroid/*/*_universal.apk "out/SmartTizen-v$VERSION_NAME.apk"
+          rm -f smarttube/keystore.properties "$RUNNER_TEMP/release.p12"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "out/SmartTizen-v$VERSION_NAME.apk" | head -2
+          "$tools/aapt" dump badging "out/SmartTizen-v$VERSION_NAME.apk" | grep -E "^package|^application-label:|^sdkVersion|native-code"
+          "$tools/aapt" dump badging "out/SmartTizen-v$VERSION_NAME.apk" | grep -q "name='com.mohdev.smarttizen' versionCode='$VERSION_CODE'"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SmartTizen-${{ steps.key.outputs.signed == 'true' && 'release' || 'debug' }}-apk
+          path: out/*.apk
+          retention-days: 3
+
+  release:
+    needs: build
+    if: needs.build.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: SmartTizen-release-apk
+          path: out
+
+      - name: Publish once per version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . android/version.env
+          tag="smarttizen-v$VERSION_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already published."; exit 0
+          fi
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/SmartTizen-v$VERSION_NAME.apk"
+          python3 android/update_json.py "$url" > out/smarttizen.json
+          # Never "latest": the Tizen build reads the latest release as its own newest version.
+          gh release create "$tag" out/*.apk --target "$GITHUB_SHA" --latest=false \
+            --title "SmartTizen $VERSION_NAME (Android TV)" --notes-file android/release_notes/ar.md
+          gh release view smarttizen-latest >/dev/null 2>&1 || \
+            gh release create smarttizen-latest --target "$GITHUB_SHA" --latest=false \
+              --title "SmartTizen update channel" --notes "Read by the updater inside the app."
+          gh release upload smarttizen-latest out/smarttizen.json --clobber

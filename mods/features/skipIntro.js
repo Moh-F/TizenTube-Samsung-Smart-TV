@@ -100,7 +100,7 @@ export function shouldOfferSkipIntro() {
     return video.duration >= MIN_LONG_VIDEO_SECONDS || knownIntros(currentVideoId()).length > 0;
 }
 
-function controlsVisible() {
+export function controlsVisible() {
     const progressBar = document.querySelector('ytlr-progress-bar');
     return !!progressBar && progressBar.getAttribute('hybridnavfocusable') !== 'false';
 }

@@ -22,6 +22,10 @@ This fork targets older Samsung TVs (Tizen 3 to 5.5) running `TizenTubeOld.wgt` 
   model, Tizen version, language, errors of the TizenTube script and service), and a message from the developer
   can appear as a toast. Never what is watched, searches or the account. Setting "Anonymous Statistics and
   Error Reports", on by default; off also deletes waiting reports. Proxy mode only.
+- The app is called SmartTizen on the TV. The package id is still TizenTube's, so it installs over the old version and
+  keeps the account and settings. The Android TV build is in [android/](../android/README.md).
+- From SmartTube: speed remembered per channel, blocked channels (long press on a video), repeat or pause when a video
+  ends, and the time at which the video ends next to the player controls.
 - On the standalone app, a toast says when a newer release of this fork exists.
 
 ## Build

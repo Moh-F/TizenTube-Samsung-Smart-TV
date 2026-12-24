@@ -253,7 +253,7 @@
         }
     },
     "welcomeMsg": {
-        "title": "Willkommen bei TizenTube",
+        "title": "Willkommen bei SmartTizen",
         "subtitle": "Gehe zu den Einstellungen und klicke auf TizenTube-Einstellungen."
     },
     "sponsorblock": {
@@ -336,5 +336,23 @@
     "telemetry": {
         "title": "Anonyme Statistik und Fehlerberichte",
         "subtitle": "Hilft dem Entwickler dieser Version, Fehler zu beheben. Nie, was du ansiehst, suchst oder dein Konto"
+    },
+    "smart": {
+        "endsAt": "Endet um {{time}}",
+        "endingTime": "Endzeit des Videos anzeigen",
+        "speedPerChannel": "Geschwindigkeit pro Kanal merken",
+        "blockChannel": "Diesen Kanal blockieren",
+        "channelBlocked": "{{channel}} wird ab jetzt ausgeblendet. Rückgängig in den Einstellungen.",
+        "videoEnd": {
+            "title": "Wenn ein Video endet",
+            "subtitle": "Was am Ende eines Videos passiert",
+            "next": "Nächstes Video abspielen",
+            "loop": "Video wiederholen",
+            "pause": "Am Ende pausieren"
+        },
+        "blockedChannels": {
+            "title": "Blockierte Kanäle",
+            "subtitle": "Häkchen entfernen, um einen Kanal wieder zu zeigen"
+        }
     }
 }

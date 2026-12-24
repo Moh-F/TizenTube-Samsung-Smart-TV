@@ -77,6 +77,11 @@ const defaultConfig = {
   skipIntroSeconds: 85,
   enableSettingsBackup: true,
   enableStatistics: true,
+  enableSpeedPerChannel: false,
+  channelSpeeds: {},
+  videoEndAction: 'next',
+  enableEndingTime: true,
+  blockedChannels: [],
 };
 
 let localConfig;

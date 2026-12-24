@@ -477,6 +477,33 @@ export default function modernUI(update, parameters) {
                     })
                 },
                 {
+                    name: t('smart.speedPerChannel'),
+                    icon: 'SLOW_MOTION_VIDEO',
+                    value: 'enableSpeedPerChannel'
+                },
+                {
+                    name: t('smart.endingTime'),
+                    icon: 'TIMER',
+                    value: 'enableEndingTime'
+                },
+                {
+                    name: t('smart.videoEnd.title'),
+                    icon: 'PLAY_CIRCLE',
+                    value: null,
+                    menuId: 'tt-video-end',
+                    menuHeader: {
+                        title: t('smart.videoEnd.title'),
+                        subtitle: t('smart.videoEnd.subtitle')
+                    },
+                    options: ['next', 'loop', 'pause'].map((action) => {
+                        return {
+                            name: t(`smart.videoEnd.${action}`),
+                            key: 'videoEndAction',
+                            value: action
+                        }
+                    })
+                },
+                {
                     name: t('sleepTimer.title'),
                     icon: 'TIMER',
                     value: null,
@@ -526,6 +553,20 @@ export default function modernUI(update, parameters) {
                 subtitle: t('settings.options.uiSettings.subtitle')
             },
             options: [
+                configRead('blockedChannels').length ? {
+                    name: t('smart.blockedChannels.title'),
+                    icon: 'VISIBILITY_OFF',
+                    value: null,
+                    arrayToEdit: 'blockedChannels',
+                    menuId: 'tt-blocked-channels',
+                    menuHeader: {
+                        title: t('smart.blockedChannels.title'),
+                        subtitle: t('smart.blockedChannels.subtitle')
+                    },
+                    options: configRead('blockedChannels').map((channel) => {
+                        return { name: channel, icon: 'ACCOUNT_CIRCLE', value: channel }
+                    })
+                } : null,
                 {
                     name: t('settings.options.uiSettings.options.hideWatchedVideos.title'),
                     icon: 'VISIBILITY_OFF',

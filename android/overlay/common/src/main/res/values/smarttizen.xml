@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="action_skip_intro" type="id"/>
+    <string name="smarttizen_skip_intro">Skip intro</string>
+    <string name="smarttizen_skip_intro_length">Skip length when the end of the intro is unknown</string>
+    <string name="smarttizen_jump_highlight">Jump to the highlight</string>
+</resources>

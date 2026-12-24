@@ -1,5 +1,6 @@
 import { configRead } from '../config.js';
 import { showModal, buttonItem, overlayPanelItemListRenderer } from './ytUI.js';
+import { currentSpeed as speedForVideo } from '../features/smartPlayback.js';
 import { t } from 'i18next';
 
 const interval = setInterval(() => {
@@ -12,7 +13,7 @@ const interval = setInterval(() => {
 
 function execute_once_dom_loaded_speed() {
     document.querySelector('video').addEventListener('canplay', () => {
-        document.getElementsByTagName('video')[0].playbackRate = configRead('videoSpeed');;
+        document.getElementsByTagName('video')[0].playbackRate = speedForVideo();
     });
 
     const eventHandler = (evt) => {
@@ -36,7 +37,7 @@ function execute_once_dom_loaded_speed() {
 }
 
 function speedSettings() {
-    const currentSpeed = configRead('videoSpeed');
+    const currentSpeed = speedForVideo();
     let selectedIndex = 0;
     const maxSpeed = 5;
     const increment = configRead('speedSettingsIncrement') || 0.25;
@@ -51,18 +52,6 @@ function speedSettings() {
                     {
                         signalAction: {
                             signal: 'POPUP_BACK'
-                        }
-                    },
-                    {
-                        setClientSettingEndpoint: {
-                            settingDatas: [
-                                {
-                                    clientSettingEnum: {
-                                        item: 'videoSpeed'
-                                    },
-                                    intValue: fixedSpeed.toString()
-                                }
-                            ]
                         }
                     },
                     {
@@ -87,18 +76,6 @@ function speedSettings() {
                 {
                     signalAction: {
                         signal: 'POPUP_BACK'
-                    }
-                },
-                {
-                    setClientSettingEndpoint: {
-                        settingDatas: [
-                            {
-                                clientSettingEnum: {
-                                    item: 'videoSpeed'
-                                },
-                                intValue: '1.0001'
-                            }
-                        ]
                     }
                 },
                 {

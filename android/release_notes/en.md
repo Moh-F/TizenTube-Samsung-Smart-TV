@@ -1,0 +1,2 @@
+- First SmartTizen release for Android TV, based on SmartTube
+- Skip intro button in the player; a long press changes how far it jumps

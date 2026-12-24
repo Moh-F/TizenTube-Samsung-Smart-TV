@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="releases_url" translatable="false">https://github.com/Moh-F/TizenTube-Samsung-Smart-TV/releases</string>
+    <string name="sources_url" translatable="false">https://github.com/Moh-F/TizenTube-Samsung-Smart-TV</string>
+    <!-- Problems of this build must not reach the SmartTube author. -->
+    <string-array name="feedback">
+        <item>GitHub|https://github.com/Moh-F/TizenTube-Samsung-Smart-TV</item>
+    </string-array>
+</resources>
