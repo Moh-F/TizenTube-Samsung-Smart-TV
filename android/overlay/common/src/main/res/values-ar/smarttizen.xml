@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smarttizen_skip_intro">تخطي المقدمة</string>
+    <string name="smarttizen_skip_intro_length">مدة التخطي عندما لا تُعرف نهاية المقدمة</string>
+    <string name="smarttizen_jump_highlight">الانتقال إلى أهم لقطة</string>
+</resources>

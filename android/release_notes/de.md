@@ -1,0 +1,2 @@
+- Erste SmartTizen-Version für Android TV, auf Basis von SmartTube
+- Taste zum Überspringen des Intros im Player; langes Drücken ändert die Sprungweite

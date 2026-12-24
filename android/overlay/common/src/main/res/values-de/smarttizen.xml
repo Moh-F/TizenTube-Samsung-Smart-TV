@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smarttizen_skip_intro">Intro überspringen</string>
+    <string name="smarttizen_skip_intro_length">Sprungweite, wenn das Ende des Intros unbekannt ist</string>
+    <string name="smarttizen_jump_highlight">Zum Highlight springen</string>
+</resources>
