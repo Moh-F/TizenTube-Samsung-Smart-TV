@@ -10,6 +10,8 @@ import qrcode from 'qrcode-npm';
 import showGuideSettings from './ui/sidebarModification.js';
 import exitApp from './features/exitApp.js';
 import { skipIntro } from './features/skipIntro.js';
+import { rememberSpeed } from './features/smartPlayback.js';
+import { blockChannel } from './features/blockedChannels.js';
 
 export default function resolveCommand(cmd, _) {
     // resolveCommand function is pretty OP, it can do from opening modals, changing client settings and way more.
@@ -242,6 +244,7 @@ function customAction(action, parameters) {
         case 'SET_PLAYER_SPEED':
             const speed = Number(parameters);
             document.querySelector('video').playbackRate = speed;
+            rememberSpeed(speed);
             break;
         case 'ENTER_MP':
             enablePip();
@@ -255,6 +258,10 @@ function customAction(action, parameters) {
         case 'ADD_TO_QUEUE':
             window.queuedVideos.videos.push(parameters);
             showToast('TizenTube', t('toasts.videoAddedToQueue'));
+            break;
+        case 'BLOCK_CHANNEL':
+            blockChannel(parameters);
+            showToast('SmartTizen', t('smart.channelBlocked', { channel: parameters }));
             break;
         case 'CLEAR_QUEUE':
             window.queuedVideos.videos = [];

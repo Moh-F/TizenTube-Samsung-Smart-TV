@@ -258,7 +258,7 @@
         }
     },
     "welcomeMsg": {
-        "title": "Welcome to TizenTube",
+        "title": "Welcome to SmartTizen",
         "subtitle": "Go to settings and click on TizenTube Settings for settings."
     },
     "sponsorblock": {
@@ -358,5 +358,23 @@
     "telemetry": {
         "title": "Anonymous Statistics and Error Reports",
         "subtitle": "Helps the developer of this version fix errors. Never what you watch, search or your account"
+    },
+    "smart": {
+        "endsAt": "Ends at {{time}}",
+        "endingTime": "Show when the video ends",
+        "speedPerChannel": "Remember the speed for each channel",
+        "blockChannel": "Block this channel",
+        "channelBlocked": "{{channel}} is hidden from now on. Undo it in the settings.",
+        "videoEnd": {
+            "title": "When a video ends",
+            "subtitle": "What happens at the end of a video",
+            "next": "Play the next video",
+            "loop": "Repeat the video",
+            "pause": "Pause at the end"
+        },
+        "blockedChannels": {
+            "title": "Blocked channels",
+            "subtitle": "Clear the check mark to show a channel again"
+        }
     }
 }

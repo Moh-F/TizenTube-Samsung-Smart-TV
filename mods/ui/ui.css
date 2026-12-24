@@ -156,6 +156,20 @@ div[idomkey="shadow"] {
     font-family: "YouTube Icons Outlined";
 }
 
+/* The time at which the video ends, shown with the player controls */
+
+.tt-ending-time {
+  position: fixed !important;
+  right: 5%;
+  top: 9%;
+  z-index: 1100;
+  color: #f1f1f1;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 2.6vh;
+  text-shadow: 0 0 0.4em #000;
+  pointer-events: none;
+}
+
 /* Skip intro button over the video */
 
 .tt-skip-intro {

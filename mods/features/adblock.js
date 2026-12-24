@@ -5,6 +5,7 @@ import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, Ti
 import { findFeedbackToken } from '../utils/innerTubeCalls.js';
 import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
+import { channelOf, isBlocked } from './blockedChannels.js';
 import { collectIntroChapters } from './skipIntro.js';
 
 /**
@@ -486,6 +487,7 @@ function addLongPress(items) {
       const menuItems = item.tileRenderer ? item.tileRenderer.onLongPressCommand.showMenuCommand.menu.menuRenderer.items
         : item.lockupViewModel.rendererContext.commandContext.onLongPress.innertubeCommand.showMenuCommand.menu.menuRenderer.items;
       menuItems.push(button);
+      addBlockChannelItem(item, menuItems);
       restoreFeedbackMenuItems(item, menuItems);
       continue;
     }
@@ -509,12 +511,27 @@ function addLongPress(items) {
       watchEndpointData: copiedItem?.tileRenderer?.onSelectCommand?.watchEndpoint || copiedItem?.lockupViewModel?.rendererContext?.commandContext?.onTap?.innertubeCommand?.watchEndpoint,
       item: copiedItem
     });
+    addBlockChannelItem(item, data.showMenuCommand.menu.menuRenderer.items);
     restoreFeedbackMenuItems(item, data.showMenuCommand.menu.menuRenderer.items);
     item.tileRenderer ? item.tileRenderer.onLongPressCommand = data
     : item.lockupViewModel.rendererContext.commandContext.onLongPress = {
       innertubeCommand: data
     };
   }
+}
+
+function addBlockChannelItem(item, menuItems) {
+  const channel = channelOf(item);
+  if (!channel) return;
+  menuItems.push(MenuServiceItemRenderer(t('smart.blockChannel'), {
+    clickTrackingParams: null,
+    playlistEditEndpoint: {
+      customAction: {
+        action: 'BLOCK_CHANNEL',
+        parameters: channel
+      }
+    }
+  }));
 }
 
 // YouTube moved the "Not interested" and "Don't recommend channel" items out of the
@@ -575,6 +592,7 @@ function feedbackMenuItems(panel) {
 
 function hideVideo(items) {
   return items.filter(item => {
+    if (isBlocked(item)) return false;
     if (!item.tileRenderer) return true;
     const progressBar = item?.tileRenderer ? item.tileRenderer.header?.tileHeaderRenderer?.thumbnailOverlays?.find(overlay => overlay.thumbnailOverlayResumePlaybackRenderer)?.thumbnailOverlayResumePlaybackRenderer
     : item.lockupViewModel?.contentImage?.thumbnailViewModel?.overlays?.find(overlay => overlay.thumbnailBottomOverlayViewModel?.progressBar)?.thumbnailBottomOverlayViewModel?.progressBar. thumbnailOverlayProgressBarViewModel;
